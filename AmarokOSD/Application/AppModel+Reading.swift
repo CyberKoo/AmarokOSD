@@ -1,18 +1,9 @@
 import Foundation
 
 extension AppModel {
-    func selectFeature(_ name: String?) {
-        guard catalogStore.selectedName != name else { return }
-        readTask?.cancel()
-        readTask = nil
-        featureStore.cancelRead()
-        catalogStore.selectedName = name
-    }
-
     func read(_ feature: AgonFeature) {
         guard let client, let displayID = displayStore.selectedID else { return }
-        readTask?.cancel()
-        readTask = nil
+        cancelRead()
         let previousValue = featureStore.beginRead(for: feature)
         readTask = Task {
             do {

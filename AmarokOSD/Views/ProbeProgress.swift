@@ -18,7 +18,6 @@ struct ProbeProgress: View {
                 .tint(.accentColor)
         }
         .padding(13)
-        .liquidGlass(cornerRadius: 16)
         .accessibilityIdentifier("probe-progress")
     }
 }

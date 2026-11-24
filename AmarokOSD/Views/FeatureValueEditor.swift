@@ -12,34 +12,32 @@ struct FeatureValueEditor: View {
     @State private var showWriteConfirmation = false
 
     var body: some View {
-        CardContainer {
-            VStack(spacing: 20) {
-                HStack {
-                    Label("调整设置", systemImage: "slider.horizontal.3")
-                        .font(.headline)
-                    Spacer()
-                    status
+        VStack(spacing: 20) {
+            HStack {
+                Label("调整设置", systemImage: "slider.horizontal.3")
+                    .font(.headline)
+                Spacer()
+                status
+            }
+            FeatureDraftEditor(
+                strategy: strategy,
+                isWriting: isWriting || isReading,
+                numericDraft: $numericDraft,
+                namedDraft: $namedDraft,
+                current: value.current
+            )
+            HStack {
+                if hasChanges {
+                    Text("有未应用的更改")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                FeatureDraftEditor(
-                    strategy: strategy,
-                    isWriting: isWriting || isReading,
-                    numericDraft: $numericDraft,
-                    namedDraft: $namedDraft,
-                    current: value.current
-                )
-                HStack {
-                    if hasChanges {
-                        Text("有未应用的更改")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("应用设置", systemImage: "checkmark", action: requestWrite)
-                        .liquidGlassButtonStyle(prominent: true)
-                        .controlSize(.large)
-                        .disabled(!canApply)
-                        .accessibilityIdentifier("feature-apply")
-                }
+                Spacer()
+                Button("应用设置", systemImage: "checkmark", action: requestWrite)
+                    .liquidGlassButtonStyle(prominent: true)
+                    .controlSize(.large)
+                    .disabled(!canApply)
+                    .accessibilityIdentifier("feature-apply")
             }
         }
         .onAppear(perform: synchronize)
@@ -88,12 +86,6 @@ struct FeatureValueEditor: View {
                     .foregroundStyle(.green)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .liquidGlass(
-            cornerRadius: 12,
-            tint: !isWriting && !isReading ? Color.green.opacity(0.12) : nil
-        )
     }
 
     private func synchronize() {

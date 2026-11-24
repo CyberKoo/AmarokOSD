@@ -1,58 +1,43 @@
 import SwiftUI
 
 struct DisplaySidebar: View {
-    @ObservedObject var store: DisplayStore
-    let onSelect: @MainActor @Sendable (String?) -> Void
-    let onRefresh: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let model: AppModel
+    @ObservedObject var displays: DisplayStore
+    @ObservedObject var catalog: FeatureCatalogStore
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    init(model: AppModel) {
+        self.model = model
+        displays = model.displayStore
+        catalog = model.catalogStore
+    }
+
+    private var categorySelection: Binding<FeatureCategory> {
+        Binding(
+            get: { catalog.selectedCategory },
+            set: { category in
+                Task { @MainActor in model.selectCategory(category) }
+            }
+        )
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("显示器")
-                    .font(.title3.bold())
-                Spacer()
-                Text("\(store.displays.count)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .liquidGlass(cornerRadius: 10, fallback: AnyShapeStyle(.quaternary))
-                Button("刷新显示器", systemImage: "arrow.clockwise", action: onRefresh)
-                    .labelStyle(.iconOnly)
-                    .liquidGlassButtonStyle()
-                    .controlSize(.small)
-                    .disabled(store.isRefreshing)
-                    .help("刷新显示器")
-                    .accessibilityIdentifier("display-refresh")
-            }
-            .padding(.horizontal, 6)
+        VStack(alignment: .leading, spacing: 14) {
+            DisplaySelectionControls(
+                store: displays,
+                onSelect: { id in
+                    Task { @MainActor in model.selectDisplay(id) }
+                },
+                onRefresh: model.refreshDisplays
+            )
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
 
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(store.displays) { display in
-                        DisplayRow(
-                            display: display,
-                            isSelected: store.selectedID == display.id,
-                            action: { onSelect(display.id) }
-                        )
-                    }
-                }
-            }
-            .overlay(alignment: .bottom) {
-                DisplayDiscoveryStatus(store: store)
-                    .padding(8)
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: store.isRefreshing)
-
-            if let display = store.selectedDisplay {
-                DisplayDetails(display: display)
-            }
+            FeatureCategoryList(
+                categories: catalog.populatedCategories,
+                selection: categorySelection
+            )
         }
-        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
             Group {
@@ -64,5 +49,14 @@ struct DisplaySidebar: View {
             }
             .ignoresSafeArea()
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("workspace-sidebar")
     }
 }
+
+#if DEBUG
+#Preview {
+    DisplaySidebar(model: AppFactory.makeSimulated())
+        .frame(width: 260, height: 700)
+}
+#endif

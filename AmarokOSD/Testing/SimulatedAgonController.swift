@@ -3,6 +3,7 @@ import Foundation
 
 enum SimulatedAgonScenario: Sendable {
     case standard
+    case multipleDisplays
     case noDisplays
     case noSupportedFeatures
     case readFailure
@@ -11,6 +12,7 @@ enum SimulatedAgonScenario: Sendable {
 
     static var current: Self {
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-SimulatedMultipleDisplays") { return .multipleDisplays }
         if arguments.contains("-SimulatedNoDisplays") { return .noDisplays }
         if arguments.contains("-SimulatedNoSupportedFeatures") { return .noSupportedFeatures }
         if arguments.contains("-SimulatedReadFailure") { return .readFailure }
@@ -21,8 +23,8 @@ enum SimulatedAgonScenario: Sendable {
 }
 
 actor SimulatedAgonController: AgonControlling {
-    private let displays = [
-        AgonDisplay(
+    private var displays: [AgonDisplay] {
+        let primary = AgonDisplay(
             id: "1",
             name: "Simulated Display",
             location: "IOService:/simulation/display-1",
@@ -30,7 +32,19 @@ actor SimulatedAgonController: AgonControlling {
             modelID: 0x5678,
             serialNumber: 42
         )
-    ]
+        guard scenario == .multipleDisplays else { return [primary] }
+        return [
+            primary,
+            AgonDisplay(
+                id: "2",
+                name: "Second Simulated Display",
+                location: "IOService:/simulation/display-2",
+                vendorID: 0x1234,
+                modelID: 0x5679,
+                serialNumber: 43
+            )
+        ]
+    }
     private let featureDefinitions: [String: AgonFeature]
     private var values: [String: AgonValue]
     private let scenario: SimulatedAgonScenario

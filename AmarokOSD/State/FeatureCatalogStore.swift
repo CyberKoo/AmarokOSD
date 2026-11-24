@@ -6,6 +6,7 @@ final class FeatureCatalogStore: ObservableObject {
     @Published var selectedName: String?
     @Published var selectedCategory = FeatureCategory.picture
     @Published var searchText = ""
+    @Published var isSearchPresented = false
 
     init(features: [AgonFeature]) {
         self.features = features
@@ -36,27 +37,52 @@ final class FeatureCatalogStore: ObservableObject {
         }
     }
 
-    func visibleCategories(using featureStates: FeatureStateStore) -> [FeatureCategory] {
-        let visibleFeatures = featureStates.visibleFeatures(from: features)
-        return populatedCategories.filter { category in
-            visibleFeatures.contains { $0.category == category }
-        }
+    func visibleFeatures(using featureStates: FeatureStateStore) -> [AgonFeature] {
+        let candidates = hasSearchQuery ? filteredFeatures : filteredFeatures(in: selectedCategory)
+        return featureStates.visibleFeatures(from: candidates)
     }
 
     func filteredFeatures(in category: FeatureCategory) -> [AgonFeature] {
         filteredFeatures.filter { $0.category == category }
     }
 
-    func selectCategory(_ category: FeatureCategory) {
+    func selectCategory(_ category: FeatureCategory, using featureStates: FeatureStateStore) {
         selectedCategory = category
         searchText = ""
-        guard selectedFeature?.category != category else { return }
-        selectedName = features.first { $0.category == category }?.name
+        isSearchPresented = false
+
+        let visibleFeatures = visibleFeatures(using: featureStates)
+        if let first = visibleFeatures.first {
+            selectedName = first.name
+        } else if featureStates.isProbing || featureStates.states.isEmpty {
+            selectedName = features.first { $0.category == category }?.name
+        } else {
+            selectedName = nil
+        }
     }
 
-    func updateSearchText(_ text: String) {
+    func updateSearchText(_ text: String, using featureStates: FeatureStateStore) {
         searchText = text
-        guard !hasSearchQuery, let selectedFeature else { return }
-        selectedCategory = selectedFeature.category
+        guard hasSearchQuery else {
+            if let selectedFeature {
+                selectedCategory = selectedFeature.category
+            }
+            reconcileSelection(using: featureStates)
+            return
+        }
+
+        let results = visibleFeatures(using: featureStates)
+        guard !results.isEmpty else { return }
+        if !results.contains(where: { $0.name == selectedName }) {
+            selectedName = results.first?.name
+        }
+    }
+
+    func reconcileSelection(using featureStates: FeatureStateStore) {
+        let visibleFeatures = visibleFeatures(using: featureStates)
+        guard !visibleFeatures.isEmpty else { return }
+        if !visibleFeatures.contains(where: { $0.name == selectedName }) {
+            selectedName = visibleFeatures.first?.name
+        }
     }
 }

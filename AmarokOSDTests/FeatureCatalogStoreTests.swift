@@ -1,8 +1,8 @@
-import XCTest
+import Testing
 @testable import AmarokOSD
 
 @MainActor
-final class FeatureCatalogStoreTests: XCTestCase {
+struct FeatureCatalogStoreTests {
     private var brightness: AgonFeature {
         TestFixtures.feature()
     }
@@ -19,86 +19,171 @@ final class FeatureCatalogStoreTests: XCTestCase {
         TestFixtures.feature(name: "pixel-orbiting", address: "0x60")
     }
 
-    func testInitialSelectionAndBlankSearch() {
+    @Test
+    func initialSelectionAndBlankSearch() {
+        let states = readyStates(for: [brightness, gamma])
         let store = FeatureCatalogStore(features: [brightness, gamma])
 
-        XCTAssertEqual(store.selectedName, "brightness")
-        XCTAssertEqual(store.selectedFeature, brightness)
-        XCTAssertFalse(store.hasSearchQuery)
+        #expect(store.selectedName == "brightness")
+        #expect(store.selectedFeature == brightness)
+        #expect(!store.hasSearchQuery)
 
-        store.searchText = "  \n"
-        XCTAssertFalse(store.hasSearchQuery)
-        XCTAssertEqual(store.filteredFeatures, [brightness, gamma])
+        store.updateSearchText("  \n", using: states)
+
+        #expect(!store.hasSearchQuery)
+        #expect(store.filteredFeatures == [brightness, gamma])
+        #expect(store.selectedName == brightness.name)
 
         store.selectedName = "missing"
-        XCTAssertNil(store.selectedFeature)
+        #expect(store.selectedFeature == nil)
     }
 
-    func testSearchMatchesTitleNameAndAddress() {
-        let store = FeatureCatalogStore(features: [brightness, gamma, inputSource])
+    @Test
+    func searchMatchesTitleNameAndAddress() {
+        let features = [brightness, gamma, inputSource]
+        let states = readyStates(for: features)
+        let store = FeatureCatalogStore(features: features)
 
-        store.searchText = "亮度"
-        XCTAssertEqual(store.filteredFeatures, [brightness])
+        store.updateSearchText("亮度", using: states)
+        #expect(store.filteredFeatures == [brightness])
 
-        store.searchText = "GAMMA"
-        XCTAssertEqual(store.filteredFeatures, [gamma])
+        store.updateSearchText("GAMMA", using: states)
+        #expect(store.filteredFeatures == [gamma])
+        #expect(store.selectedName == gamma.name)
 
-        store.searchText = " 0x40 "
-        XCTAssertEqual(store.filteredFeatures, [inputSource])
-        XCTAssertTrue(store.hasSearchQuery)
+        store.updateSearchText(" 0x40 ", using: states)
+        #expect(store.filteredFeatures == [inputSource])
+        #expect(store.selectedName == inputSource.name)
+        #expect(store.hasSearchQuery)
 
-        store.searchText = "not-present"
-        XCTAssertTrue(store.filteredFeatures.isEmpty)
+        store.updateSearchText("not-present", using: states)
+        #expect(store.filteredFeatures.isEmpty)
+        #expect(store.selectedName == inputSource.name)
     }
 
-    func testCategoryFilteringAlsoAppliesSearch() {
+    @Test
+    func categoryFilteringStillAppliesSearchText() {
         let store = FeatureCatalogStore(features: [brightness, gamma, inputSource])
         store.searchText = "0x"
 
-        XCTAssertEqual(store.filteredFeatures(in: .picture), [brightness])
-        XCTAssertEqual(store.filteredFeatures(in: .gaming), [gamma])
-        XCTAssertEqual(store.filteredFeatures(in: .inputAndAudio), [inputSource])
-        XCTAssertTrue(store.filteredFeatures(in: .color).isEmpty)
+        #expect(store.filteredFeatures(in: .picture) == [brightness])
+        #expect(store.filteredFeatures(in: .gaming) == [gamma])
+        #expect(store.filteredFeatures(in: .inputAndAudio) == [inputSource])
+        #expect(store.filteredFeatures(in: .color).isEmpty)
     }
 
-    func testPopulatedCategoriesFollowCategoryOrder() {
-        let store = FeatureCatalogStore(features: [pixelOrbiting, inputSource, brightness])
-        XCTAssertEqual(store.populatedCategories, [.picture, .inputAndAudio, .panelCare])
-    }
-
-    func testVisibleCategoriesRequireAdjustableReadyFeatures() {
-        let features = [brightness, inputSource, pixelOrbiting]
-        let catalog = FeatureCatalogStore(features: features)
+    @Test
+    func populatedCategoriesIgnoreProbeStates() {
+        let features = [pixelOrbiting, inputSource, brightness]
+        let store = FeatureCatalogStore(features: features)
         let states = FeatureStateStore()
+        let expected: [FeatureCategory] = [.picture, .inputAndAudio, .panelCare]
+
+        #expect(store.populatedCategories == expected)
+
         states.beginProbe(features: features)
+        #expect(store.populatedCategories == expected)
+
         states.recordProbe(.ready(TestFixtures.value()), for: brightness, completed: 1)
         states.recordProbe(.unsupported, for: inputSource, completed: 2)
         states.recordProbe(.ready(TestFixtures.value(maximum: 0)), for: pixelOrbiting, completed: 3)
-
-        XCTAssertEqual(catalog.visibleCategories(using: states), [.picture])
+        #expect(store.populatedCategories == expected)
     }
 
-    func testCategorySelectionClearsSearchAndChoosesCategoryFeature() {
-        let store = FeatureCatalogStore(features: [brightness, gamma])
-        store.selectedName = gamma.name
-        store.searchText = "gamma"
+    @Test
+    func searchUsesGlobalResultsAndClearingRestoresCategory() {
+        let features = [brightness, gamma, inputSource]
+        let states = readyStates(for: features)
+        let store = FeatureCatalogStore(features: features)
 
-        store.selectCategory(.picture)
+        #expect(store.visibleFeatures(using: states) == [brightness])
 
-        XCTAssertEqual(store.selectedCategory, .picture)
-        XCTAssertEqual(store.selectedName, brightness.name)
-        XCTAssertEqual(store.searchText, "")
+        store.updateSearchText("gamma", using: states)
+        #expect(store.visibleFeatures(using: states) == [gamma])
+        #expect(store.selectedName == gamma.name)
+
+        store.updateSearchText("", using: states)
+        #expect(store.selectedCategory == .gaming)
+        #expect(store.selectedName == gamma.name)
+        #expect(store.visibleFeatures(using: states) == [gamma])
     }
 
-    func testClearingSearchRestoresSelectedFeatureCategory() {
+    @Test
+    func categorySelectionClearsSearchAndChoosesVisibleFeature() {
+        let features = [brightness, gamma]
+        let states = readyStates(for: features)
+        let store = FeatureCatalogStore(features: features)
+        store.isSearchPresented = true
+        store.updateSearchText("gamma", using: states)
+
+        store.selectCategory(.picture, using: states)
+
+        #expect(store.selectedCategory == .picture)
+        #expect(store.selectedName == brightness.name)
+        #expect(store.searchText.isEmpty)
+        #expect(!store.isSearchPresented)
+    }
+
+    @Test
+    func emptySearchResultsPreserveRestorableSelection() {
+        let features = [brightness, gamma]
+        let states = readyStates(for: features)
+        let store = FeatureCatalogStore(features: features)
+        store.selectCategory(.gaming, using: states)
+
+        store.updateSearchText("not-present", using: states)
+        #expect(store.visibleFeatures(using: states).isEmpty)
+        #expect(store.selectedName == gamma.name)
+
+        store.updateSearchText("", using: states)
+        #expect(store.selectedCategory == .gaming)
+        #expect(store.selectedName == gamma.name)
+    }
+
+    @Test
+    func loadingDoesNotClearSelection() {
+        let features = [brightness, gamma]
+        let states = readyStates(for: features)
+        let store = FeatureCatalogStore(features: features)
+        store.selectCategory(.gaming, using: states)
+
+        states.beginProbe(features: features)
+        states.recordProbe(.loading, for: gamma, completed: 0)
+        store.reconcileSelection(using: states)
+
+        #expect(store.selectedCategory == .gaming)
+        #expect(store.selectedName == gamma.name)
+    }
+
+    @Test
+    func reconciliationChoosesFirstVisibleFeatureWhenSelectionIsInvalid() {
+        let states = readyStates(for: [brightness, gamma])
         let store = FeatureCatalogStore(features: [brightness, gamma])
+        store.selectedCategory = .picture
         store.selectedName = gamma.name
-        store.searchText = "gamma"
 
-        store.updateSearchText("")
+        store.reconcileSelection(using: states)
 
-        XCTAssertEqual(store.selectedCategory, .gaming)
-        XCTAssertEqual(store.selectedName, gamma.name)
-        XCTAssertEqual(store.searchText, "")
+        #expect(store.selectedName == brightness.name)
+    }
+
+    @Test
+    func emptyCategoryRemainsSelectedWithoutJumping() {
+        let states = readyStates(for: [brightness])
+        let store = FeatureCatalogStore(features: [brightness, gamma])
+        store.selectCategory(.gaming, using: states)
+
+        #expect(store.selectedCategory == .gaming)
+        #expect(store.selectedName == nil)
+    }
+
+    private func readyStates(for features: [AgonFeature]) -> FeatureStateStore {
+        let states = FeatureStateStore()
+        states.beginProbe(features: features)
+        for (index, feature) in features.enumerated() {
+            states.recordProbe(.ready(TestFixtures.value()), for: feature, completed: index + 1)
+        }
+        states.finishProbe(for: TestFixtures.displayID)
+        return states
     }
 }

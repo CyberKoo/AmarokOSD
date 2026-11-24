@@ -9,7 +9,7 @@ AmarokOSD 是一款 macOS 应用程序，用于读取和调整 AOC／AGON 显示
 
 以下截图使用 `-SimulatedUI` 启动参数和模拟显示器数据生成。
 
-**主界面：显示器列表、分类功能和亮度控制**
+**主界面：显示器选择器、分类侧栏和亮度控制**
 
 ![AmarokOSD 主界面](Documentation/Images/main-window.png)
 
@@ -17,9 +17,9 @@ AmarokOSD 是一款 macOS 应用程序，用于读取和调整 AOC／AGON 显示
 
 ![Gamma 功能搜索结果](Documentation/Images/feature-search.png)
 
-**窄窗口布局：功能列表与设置详情上下排列**
+**侧栏收起：功能列表与设置详情并排保留**
 
-![窄窗口响应式布局](Documentation/Images/compact-window.png)
+![侧栏收起后的工作区](Documentation/Images/compact-window.png)
 
 ## 适用范围
 
@@ -60,8 +60,8 @@ open AmarokOSD.xcodeproj
 
 1. 打开显示器，确认 Mac 已正常输出画面，并在显示器 OSD 菜单中开启 DDC/CI。
 2. 启动 AmarokOSD，等待显示器查找和功能检测完成。
-3. 连接多台显示器时，在左侧列表中选择需要操作的设备。
-4. 通过分类标签或搜索框找到需要调整的设置。
+3. 连接多台显示器时，在左侧显示器选择器中选择需要操作的设备。
+4. 通过左侧分类列表或搜索框找到需要调整的设置。
 5. 打开设置项，点击“重新读取”取得当前值。完成调整后点击“应用设置”，并核对程序显示的回读结果。
 
 常用操作如下：

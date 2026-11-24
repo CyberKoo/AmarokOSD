@@ -2,30 +2,35 @@ import XCTest
 
 @MainActor
 final class SearchLayoutUITests: AmarokOSDStateUITestCase {
-    func testCompactSearchRemainsAccessibleWhileResultsAreActive() {
-        launchApp()
-        resizeWindow(of: app, to: CGSize(width: 800, height: 692))
+    func testInjectedSearchShowsNativeResultsWithoutTyping() {
+        launchApp(scenario: "-SimulatedSearchGamma")
 
-        let searchButton = app.buttons["feature-search-button"]
-        XCTAssertTrue(searchButton.waitForExistence(timeout: 5))
-        searchButton.click()
-
-        let searchField = app.textFields["feature-search"]
-        XCTAssertTrue(searchField.waitForExistence(timeout: 3))
-        searchField.click()
-        enterText("gamma", in: searchField, using: app)
-        XCTAssertTrue(app.staticTexts["搜索结果"].waitForExistence(timeout: 3))
-        saveScreenshot(of: app, named: "stage1-compact-search-expanded")
-
-        let closeButton = app.buttons["feature-search-close"]
-        XCTAssertTrue(closeButton.waitForExistence(timeout: 3))
-        closeButton.click()
-        XCTAssertTrue(searchButton.waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["搜索结果"].exists)
-        saveScreenshot(of: app, named: "stage1-compact-search-active")
-
-        searchButton.click()
-        XCTAssertTrue(searchField.waitForExistence(timeout: 3))
+        let searchField = visibleSearchField(in: app)
         XCTAssertEqual(searchField.value as? String, "gamma")
+        XCTAssertTrue(app.staticTexts["搜索结果"].waitForExistence(timeout: 3))
+        XCTAssertTrue(featureRow("gamma", in: app).waitForExistence(timeout: 3))
+        XCTAssertFalse(featureRow("brightness", in: app).exists)
+        XCTAssertTrue(app.staticTexts["Gamma"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["feature-search-close"].exists)
+        XCTAssertFalse(app.buttons["feature-search-button"].exists)
+        saveScreenshot(of: app, named: "search-native-results")
+    }
+
+    func testCategorySelectionExitsSearch() {
+        launchApp(scenario: "-SimulatedSearchGamma")
+        XCTAssertTrue(app.staticTexts["搜索结果"].waitForExistence(timeout: 3))
+
+        selectCategory("gaming", in: app)
+
+        let searchField = visibleSearchField(in: app)
+        XCTAssertTrue(featureRow("gamma", in: app).waitForExistence(timeout: 3))
+        XCTAssertEqual(searchField.value as? String, "")
+        saveScreenshot(of: app, named: "search-category-exits-search")
+    }
+
+    func testSearchMenuCommandPresentsNativeSearch() {
+        launchApp()
+        clickMenuItem(named: "搜索功能", in: app)
+        XCTAssertTrue(visibleSearchField(in: app).waitForExistence(timeout: 3))
     }
 }

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct LiquidGlassModifier: ViewModifier {
     let cornerRadius: Double
-    let tint: Color?
     let isInteractive: Bool
     let fallback: AnyShapeStyle
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -11,13 +10,12 @@ struct LiquidGlassModifier: ViewModifier {
         if reduceTransparency {
             content
                 .background(AppTheme.cardBackground, in: shape)
-                .background(tint ?? .clear, in: shape)
         } else if #available(macOS 26.0, *) {
             content
                 .glassEffect(glass, in: shape)
         } else {
             content
-                .background(fallbackBackground, in: shape)
+                .background(fallback, in: shape)
         }
     }
 
@@ -25,31 +23,21 @@ struct LiquidGlassModifier: ViewModifier {
         RoundedRectangle(cornerRadius: cornerRadius)
     }
 
-    private var fallbackBackground: AnyShapeStyle {
-        tint.map { AnyShapeStyle($0) } ?? fallback
-    }
-
     @available(macOS 26.0, *)
     private var glass: Glass {
-        var glass = Glass.regular
-        if let tint {
-            glass = glass.tint(tint)
-        }
-        return glass.interactive(isInteractive)
+        Glass.regular.interactive(isInteractive)
     }
 }
 
 extension View {
     func liquidGlass(
         cornerRadius: Double,
-        tint: Color? = nil,
         interactive: Bool = false,
         fallback: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
     ) -> some View {
         modifier(
             LiquidGlassModifier(
                 cornerRadius: cornerRadius,
-                tint: tint,
                 isInteractive: interactive,
                 fallback: fallback
             )

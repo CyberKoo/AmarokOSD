@@ -40,7 +40,15 @@ final class FeatureStateStore: ObservableObject {
     func beginProbe(features: [AgonFeature]) {
         isProbing = true
         completedProbes = 0
-        states = Dictionary(uniqueKeysWithValues: features.map { ($0.name, AgonFeatureState.loading) })
+        states = Dictionary(uniqueKeysWithValues: features.map { feature in
+            let existing = states[feature.name]
+            return switch existing {
+            case .ready?, .failed?:
+                (feature.name, existing ?? .loading)
+            default:
+                (feature.name, AgonFeatureState.loading)
+            }
+        })
     }
 
     func recordProbe(_ state: AgonFeatureState, for feature: AgonFeature, completed: Int) {

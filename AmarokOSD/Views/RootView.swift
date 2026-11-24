@@ -5,27 +5,19 @@ import SwiftUI
 struct RootView: View {
     let model: AppModel
     @ObservedObject var displays: DisplayStore
-    @ObservedObject var catalog: FeatureCatalogStore
-    @ObservedObject var featureStates: FeatureStateStore
 
     init(model: AppModel) {
         self.model = model
         displays = model.displayStore
-        catalog = model.catalogStore
-        featureStates = model.featureStore
-    }
-
-    private var showsAccents: Bool {
-        !displays.displays.isEmpty && !featureStates.visibleFeatures(from: catalog.filteredFeatures).isEmpty
     }
 
     var body: some View {
         Group {
             if displays.displays.isEmpty {
                 DisplayConnectionView(store: displays, onRefresh: model.refreshDisplays)
-                    .background(AppBackground())
+                    .background(AppBackground(showsAccents: true))
             } else {
-                DisplayControlView(model: model, displays: displays, showsAccents: showsAccents)
+                DisplayControlView(model: model)
             }
         }
         .background {
@@ -33,6 +25,8 @@ struct RootView: View {
         }
         #if DEBUG
         .environment(\._accessibilityReduceTransparency, AppFactory.isReduceTransparencyRequested)
+        .environment(\._colorSchemeContrast, AppFactory.isIncreaseContrastRequested ? .increased : .standard)
+        .environment(\.dynamicTypeSize, AppFactory.isLargeTextRequested ? .accessibility1 : .large)
         .preferredColorScheme(AppFactory.simulatedColorScheme)
         #endif
         .onAppear(perform: model.start)

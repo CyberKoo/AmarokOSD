@@ -20,22 +20,21 @@ final class AmarokOSDUITests: XCTestCase {
     }
 
     func testMainPageShowsDisplayAndBrightnessEditor() {
+        revealSidebarIfNeeded(in: app)
+
         XCTAssertTrue(app.staticTexts["显示器"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["display-picker"].firstMatch.exists)
         XCTAssertTrue(app.buttons["display-refresh"].exists)
         XCTAssertTrue(app.buttons["display-info"].exists)
-        XCTAssertTrue(app.staticTexts["已连接"].exists)
-        XCTAssertTrue(app.buttons["feature-row-brightness"].exists)
+        XCTAssertTrue(featureRow("brightness", in: app).exists)
         XCTAssertTrue(app.sliders["feature-value-slider"].exists)
         XCTAssertTrue(app.buttons["feature-increment"].exists)
-        XCTAssertEqual(
-            app.buttons["feature-decrement"].frame.size,
-            app.buttons["feature-increment"].frame.size
-        )
         XCTAssertFalse(app.buttons["feature-apply"].isEnabled)
-        saveScreenshot(of: app, named: "stage2-main-ambient")
+        saveScreenshot(of: app, named: "main-three-column-workspace")
     }
 
     func testDisplayInformationPopover() {
+        revealSidebarIfNeeded(in: app)
         app.buttons["display-info"].click()
 
         XCTAssertTrue(app.staticTexts["Simulated Display"].waitForExistence(timeout: 3))
@@ -49,85 +48,31 @@ final class AmarokOSDUITests: XCTestCase {
     }
 
     func testDisplayRefreshKeepsMainPageUsable() {
+        revealSidebarIfNeeded(in: app)
         app.buttons["display-refresh"].click()
 
         XCTAssertTrue(app.buttons["display-info"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["feature-row-brightness"].waitForExistence(timeout: 10))
+        XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["feature-read"].waitForExistence(timeout: 10))
     }
 
-    func testCategoryAndFeatureNavigation() {
-        selectGamingCategory()
+    func testRefreshCommandIsAvailableInMenu() {
+        clickMenuItem(named: "刷新显示器", in: app)
+        revealSidebarIfNeeded(in: app)
+        XCTAssertTrue(app.buttons["display-info"].waitForExistence(timeout: 10))
+        XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 10))
+    }
 
-        let gammaRow = app.buttons["feature-row-gamma"]
+    func testCategoryAndFeatureNavigation() {
+        selectCategory("gaming", in: app)
+
+        let gammaRow = featureRow("gamma", in: app)
         XCTAssertTrue(gammaRow.waitForExistence(timeout: 5))
         gammaRow.click()
 
         XCTAssertTrue(app.staticTexts["Gamma"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["gamma"].exists)
+        XCTAssertTrue(app.staticTexts["gamma · DDC 0x32"].exists)
         XCTAssertTrue(app.buttons["feature-read"].exists)
-    }
-
-    func testSearchFiltersFeaturesAndOpensResult() {
-        let searchField = visibleSearchField(in: app)
-        searchField.click()
-        enterText("gamma", in: searchField, using: app)
-
-        XCTAssertTrue(app.staticTexts["搜索结果"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["feature-row-gamma"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["feature-row-brightness"].exists)
-
-        app.buttons["feature-row-gamma"].click()
-        XCTAssertTrue(app.staticTexts["Gamma"].waitForExistence(timeout: 3))
-        saveScreenshot(of: app, named: "stage1-search-results")
-
-        app.buttons["清除搜索"].click()
-        XCTAssertTrue(app.staticTexts["游戏"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Gamma"].exists)
-        saveScreenshot(of: app, named: "stage1-search-selection-restored")
-    }
-
-    func testCategorySelectionExitsSearch() {
-        let searchField = visibleSearchField(in: app)
-        searchField.click()
-        enterText("gamma", in: searchField, using: app)
-        XCTAssertTrue(app.staticTexts["搜索结果"].waitForExistence(timeout: 3))
-
-        let closeButton = app.buttons["feature-search-close"]
-        if closeButton.exists {
-            closeButton.click()
-        }
-        selectGamingCategory()
-
-        XCTAssertTrue(app.staticTexts["游戏"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["feature-row-gamma"].exists)
-
-        let clearedSearchField = visibleSearchField(in: app)
-        XCTAssertEqual(clearedSearchField.value as? String, "")
-        if closeButton.exists {
-            closeButton.click()
-        }
-        saveScreenshot(of: app, named: "stage1-category-exits-search")
-    }
-
-    func testCategorySelectionKeepsTabPositionsStable() {
-        let categoryIdentifiers = [
-            "picture", "gaming", "color", "inputAndAudio", "lighting", "panelCare", "other"
-        ]
-        XCTAssertTrue(app.buttons["category-picture"].waitForExistence(timeout: 3))
-
-        let tabs = categoryIdentifiers
-            .map { app.buttons["category-\($0)"] }
-            .filter { $0.exists }
-        XCTAssertGreaterThanOrEqual(tabs.count, 2)
-
-        let originalPositions = tabs.map { $0.frame.origin }
-        for tab in tabs.reversed() {
-            tab.click()
-            Thread.sleep(forTimeInterval: 0.3)
-            XCTAssertEqual(tabs.map { $0.frame.origin }, originalPositions)
-        }
-        saveScreenshot(of: app, named: "category-selection-stable")
     }
 
     func testNumericEditCanBeAppliedAndReadBack() {
@@ -148,21 +93,5 @@ final class AmarokOSDUITests: XCTestCase {
 
         app.buttons["feature-read"].click()
         XCTAssertTrue(app.staticTexts["26"].waitForExistence(timeout: 3))
-    }
-
-    private func selectGamingCategory() {
-        let gamingTab = app.buttons["category-gaming"]
-        if gamingTab.waitForExistence(timeout: 1) {
-            gamingTab.click()
-            return
-        }
-
-        let categoryMenu = app.descendants(matching: .any)["更多分类"].firstMatch
-        XCTAssertTrue(categoryMenu.waitForExistence(timeout: 3))
-        categoryMenu.click()
-
-        let gamingItem = app.menuItems["游戏"]
-        XCTAssertTrue(gamingItem.waitForExistence(timeout: 3))
-        gamingItem.click()
     }
 }

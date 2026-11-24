@@ -27,10 +27,12 @@ struct FeatureDetailView: View {
                     onWrite: onWrite
                 )
             }
-            .padding(AppTheme.pagePadding)
-            .frame(maxWidth: 760, alignment: .leading)
+            .padding(20)
+            .frame(maxWidth: 560, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .scrollContentBackground(.hidden)
+        .automaticTopScrollEdgeEffect()
+        .accessibilityIdentifier("feature-detail-surface")
     }
 }
