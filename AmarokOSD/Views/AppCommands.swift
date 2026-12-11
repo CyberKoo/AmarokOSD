@@ -26,7 +26,11 @@ struct AppCommands: Commands {
                 Button("取消探测", action: model.cancelProbe)
             } else {
                 Button("探测全部", action: model.probeAllFeatures)
-                    .disabled(displays.selectedDisplay == nil || displays.isRefreshing)
+                    .disabled(
+                        displays.selectedDisplay == nil
+                            || displays.isRefreshing
+                            || featureStates.writingFeature != nil
+                    )
             }
         }
         CommandGroup(after: .textEditing) {

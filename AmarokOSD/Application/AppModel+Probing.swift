@@ -2,7 +2,10 @@ import Foundation
 
 extension AppModel {
     func probeAllFeatures() {
-        guard let client, let displayID = displayStore.selectedID, !featureStore.isProbing else { return }
+        guard let client,
+              let displayID = displayStore.selectedID,
+              !featureStore.isProbing,
+              featureStore.writingFeature == nil else { return }
         readTask?.cancel()
         readTask = nil
         featureStore.cancelRead()

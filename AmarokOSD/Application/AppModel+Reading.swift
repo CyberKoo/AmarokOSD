@@ -2,7 +2,9 @@ import Foundation
 
 extension AppModel {
     func read(_ feature: AgonFeature) {
-        guard let client, let displayID = displayStore.selectedID else { return }
+        guard let client,
+              let displayID = displayStore.selectedID,
+              featureStore.writingFeature == nil else { return }
         cancelRead()
         let previousValue = featureStore.beginRead(for: feature)
         readTask = Task {

@@ -95,17 +95,26 @@ extension AgonClient {
         return path
     }
 
-    private static func featureIndex(for featureName: String) throws -> Int {
-        for index in 0..<agon_feature_count() {
+    private static let cachedFeatureIndices: Result<[String: Int], AgonError> = {
+        var indices: [String: Int] = [:]
+        let count = agon_feature_count()
+        indices.reserveCapacity(count)
+        for index in 0..<count {
             var info = agon_feature_info_t()
             let status = agon_feature_get(index, &info)
             guard status == UInt32(AGON_OK) else {
-                throw AgonError(status: status, message: "无法读取功能元数据")
+                return .failure(AgonError(status: status, message: "无法读取功能元数据"))
             }
-            if AgonFFI.string(from: info.name) == featureName {
-                return index
-            }
+            indices[AgonFFI.string(from: info.name)] = index
         }
-        throw AgonError(status: UInt32(AGON_INVALID_ARGUMENT), message: "未知功能：\(featureName)")
+        return .success(indices)
+    }()
+
+    private static func featureIndex(for featureName: String) throws -> Int {
+        let indices = try cachedFeatureIndices.get()
+        guard let index = indices[featureName] else {
+            throw AgonError(status: UInt32(AGON_INVALID_ARGUMENT), message: "未知功能：\(featureName)")
+        }
+        return index
     }
 }

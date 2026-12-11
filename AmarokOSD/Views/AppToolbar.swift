@@ -18,7 +18,11 @@ struct AppToolbar: ToolbarContent {
                     .accessibilityIdentifier("probe-cancel")
             } else {
                 Button("探测全部", systemImage: "wand.and.rays", action: model.probeAllFeatures)
-                    .disabled(displays.selectedDisplay == nil || displays.isRefreshing)
+                    .disabled(
+                        displays.selectedDisplay == nil
+                            || displays.isRefreshing
+                            || featureStates.writingFeature != nil
+                    )
                     .accessibilityIdentifier("probe-all")
             }
         }

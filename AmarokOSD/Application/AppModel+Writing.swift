@@ -19,16 +19,16 @@ extension AppModel {
             return
         }
 
-        writeTask?.cancel()
-        writeTask = nil
         guard featureStore.beginWrite(for: feature) else { return }
+        cancelRead()
+        cancelProbe()
         writeTask = Task {
             do {
                 let readback = try await client.set(displayID: displayID, feature: feature.name, value: value)
                 guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                 featureStore.finishWrite(readback, for: feature, displayID: displayID)
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                 featureStore.failWrite(for: feature)
                 show(error)
             }

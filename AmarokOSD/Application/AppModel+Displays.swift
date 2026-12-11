@@ -27,15 +27,19 @@ extension AppModel {
                 if !result.contains(where: { $0.id == displayStore.selectedID }) {
                     displayStore.selectedID = result.first?.id
                 }
-                if displayStore.selectedID != previousID {
+                let selectionChanged = displayStore.selectedID != previousID
+                var restoredFromCache = false
+                if selectionChanged {
                     featureStore.reset()
                     if let selectedID = displayStore.selectedID {
-                        _ = featureStore.restoreCachedProbe(for: selectedID)
+                        restoredFromCache = featureStore.restoreCachedProbe(for: selectedID)
                     }
                 }
                 displayStore.hasRefreshed = true
                 displayStore.isRefreshing = false
-                if probingFeatures {
+                let needsProbe = probingFeatures
+                    || (displayStore.selectedID != nil && ((selectionChanged && !restoredFromCache) || featureStore.states.isEmpty))
+                if needsProbe {
                     probeAllFeatures()
                 }
             } catch {
