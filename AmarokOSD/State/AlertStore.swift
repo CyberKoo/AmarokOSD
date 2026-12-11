@@ -1,6 +1,7 @@
-import Foundation
+import Observation
 
 @MainActor
-final class AlertStore: ObservableObject {
-    @Published var alert: AgonAlert?
+@Observable
+final class AlertStore {
+    var alert: AgonAlert?
 }

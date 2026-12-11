@@ -2,15 +2,10 @@ import SwiftUI
 
 struct FeatureWorkspaceView: View {
     let model: AppModel
-    @ObservedObject var catalog: FeatureCatalogStore
-    @ObservedObject var featureStates: FeatureStateStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(model: AppModel) {
-        self.model = model
-        catalog = model.catalogStore
-        featureStates = model.featureStore
-    }
+    private var catalog: FeatureCatalogStore { model.catalogStore }
+    private var featureStates: FeatureStateStore { model.featureStore }
 
     private var visibleFeatures: [AgonFeature] {
         catalog.visibleFeatures(using: featureStates)

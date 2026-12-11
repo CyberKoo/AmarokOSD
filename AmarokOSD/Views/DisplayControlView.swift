@@ -2,18 +2,12 @@ import SwiftUI
 
 struct DisplayControlView: View {
     let model: AppModel
-    @ObservedObject var displays: DisplayStore
-    @ObservedObject var catalog: FeatureCatalogStore
-    @ObservedObject var featureStates: FeatureStateStore
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var availableWidth: Double = 0
 
-    init(model: AppModel) {
-        self.model = model
-        displays = model.displayStore
-        catalog = model.catalogStore
-        featureStates = model.featureStore
-    }
+    private var displays: DisplayStore { model.displayStore }
+    private var catalog: FeatureCatalogStore { model.catalogStore }
+    private var featureStates: FeatureStateStore { model.featureStore }
 
     private var searchText: Binding<String> {
         Binding(
@@ -23,6 +17,7 @@ struct DisplayControlView: View {
     }
 
     var body: some View {
+        @Bindable var bindableCatalog = catalog
         NavigationSplitView(columnVisibility: $columnVisibility) {
             DisplaySidebar(model: model)
                 .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 280)
@@ -32,7 +27,7 @@ struct DisplayControlView: View {
         .navigationSplitViewStyle(.balanced)
         .searchable(
             text: searchText,
-            isPresented: $catalog.isSearchPresented,
+            isPresented: $bindableCatalog.isSearchPresented,
             placement: .toolbar,
             prompt: "搜索功能或地址"
         )

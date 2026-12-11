@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DisplayDiscoveryStatus: View {
-    @ObservedObject var store: DisplayStore
+    let store: DisplayStore
 
     var body: some View {
         if store.isRefreshing {

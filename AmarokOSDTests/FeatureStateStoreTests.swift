@@ -1,19 +1,20 @@
-import XCTest
+import Testing
 @testable import AmarokOSD
 
 @MainActor
-final class FeatureStateStoreTests: XCTestCase {
+struct FeatureStateStoreTests {
     private let feature = TestFixtures.feature()
 
-    func testReadFailureRestoresPreviousValue() {
+    @Test
+    func readFailureRestoresPreviousValue() {
         let store = FeatureStateStore()
         let original = TestFixtures.value(current: 20)
         store.beginProbe(features: [feature])
         store.recordProbe(.ready(original), for: feature, completed: 1)
         store.finishProbe(for: TestFixtures.displayID)
 
-        XCTAssertEqual(store.beginRead(for: feature), original)
-        XCTAssertEqual(store.readingFeature, feature.name)
+        #expect(store.beginRead(for: feature) == original)
+        #expect(store.readingFeature == feature.name)
         store.failRead(
             for: feature,
             displayID: TestFixtures.displayID,
@@ -21,14 +22,15 @@ final class FeatureStateStoreTests: XCTestCase {
             failure: .failed("failed")
         )
 
-        XCTAssertEqual(store.state(for: feature), .ready(original))
-        XCTAssertNil(store.readingFeature)
+        #expect(store.state(for: feature) == .ready(original))
+        #expect(store.readingFeature == nil)
     }
 
-    func testReadFailureWithoutPreviousValueUsesFailureState() {
+    @Test
+    func readFailureWithoutPreviousValueUsesFailureState() {
         let store = FeatureStateStore()
-        XCTAssertNil(store.beginRead(for: feature))
-        XCTAssertEqual(store.state(for: feature), .loading)
+        #expect(store.beginRead(for: feature) == nil)
+        #expect(store.state(for: feature) == .loading)
 
         store.failRead(
             for: feature,
@@ -37,46 +39,49 @@ final class FeatureStateStoreTests: XCTestCase {
             failure: .failed("failed")
         )
 
-        XCTAssertEqual(store.state(for: feature), .failed("failed"))
-        XCTAssertNil(store.readingFeature)
+        #expect(store.state(for: feature) == .failed("failed"))
+        #expect(store.readingFeature == nil)
     }
 
-    func testStaleReadCompletionIsIgnored() {
+    @Test
+    func staleReadCompletionIsIgnored() {
         let store = FeatureStateStore()
         let otherFeature = TestFixtures.feature(name: "contrast")
         _ = store.beginRead(for: feature)
         store.finishRead(TestFixtures.value(), for: otherFeature, displayID: TestFixtures.displayID)
 
-        XCTAssertEqual(store.state(for: feature), .loading)
-        XCTAssertEqual(store.readingFeature, feature.name)
+        #expect(store.state(for: feature) == .loading)
+        #expect(store.readingFeature == feature.name)
 
         store.cancelRead()
-        XCTAssertEqual(store.state(for: feature), .idle)
-        XCTAssertNil(store.readingFeature)
+        #expect(store.state(for: feature) == .idle)
+        #expect(store.readingFeature == nil)
     }
 
-    func testProbeCompletionAndCancellation() {
+    @Test
+    func probeCompletionAndCancellation() {
         let store = FeatureStateStore()
         let otherFeature = TestFixtures.feature(name: "contrast")
         let value = TestFixtures.value()
         store.beginProbe(features: [feature, otherFeature])
         store.recordProbe(.ready(value), for: feature, completed: 1)
 
-        XCTAssertTrue(store.isProbing)
-        XCTAssertEqual(store.completedProbes, 1)
+        #expect(store.isProbing)
+        #expect(store.completedProbes == 1)
 
         store.cancelProbe()
-        XCTAssertFalse(store.isProbing)
-        XCTAssertEqual(store.completedProbes, 0)
-        XCTAssertEqual(store.state(for: feature), .ready(value))
-        XCTAssertEqual(store.state(for: otherFeature), .idle)
+        #expect(!store.isProbing)
+        #expect(store.completedProbes == 0)
+        #expect(store.state(for: feature) == .ready(value))
+        #expect(store.state(for: otherFeature) == .idle)
 
         store.recordProbe(.ready(value), for: otherFeature, completed: 2)
-        XCTAssertEqual(store.state(for: otherFeature), .idle)
-        XCTAssertEqual(store.completedProbes, 0)
+        #expect(store.state(for: otherFeature) == .idle)
+        #expect(store.completedProbes == 0)
     }
 
-    func testCompletedProbeCanBeRestoredFromCache() {
+    @Test
+    func completedProbeCanBeRestoredFromCache() {
         let store = FeatureStateStore()
         let value = TestFixtures.value()
         store.beginProbe(features: [feature])
@@ -84,22 +89,24 @@ final class FeatureStateStoreTests: XCTestCase {
         store.finishProbe(for: TestFixtures.displayID)
         store.reset()
 
-        XCTAssertTrue(store.restoreCachedProbe(for: TestFixtures.displayID))
-        XCTAssertEqual(store.state(for: feature), .ready(value))
-        XCTAssertFalse(store.restoreCachedProbe(for: "another-display"))
+        #expect(store.restoreCachedProbe(for: TestFixtures.displayID))
+        #expect(store.state(for: feature) == .ready(value))
+        #expect(!store.restoreCachedProbe(for: "another-display"))
     }
 
-    func testIncompleteProbeCacheIsNotRestored() {
+    @Test
+    func incompleteProbeCacheIsNotRestored() {
         let store = FeatureStateStore()
         store.beginProbe(features: [feature])
         store.finishProbe(for: TestFixtures.displayID)
         store.reset()
 
-        XCTAssertFalse(store.restoreCachedProbe(for: TestFixtures.displayID))
-        XCTAssertEqual(store.state(for: feature), .idle)
+        #expect(!store.restoreCachedProbe(for: TestFixtures.displayID))
+        #expect(store.state(for: feature) == .idle)
     }
 
-    func testSuccessfulReadUpdatesProbeCache() {
+    @Test
+    func successfulReadUpdatesProbeCache() {
         let store = FeatureStateStore()
         let original = TestFixtures.value(current: 20)
         let updated = TestFixtures.value(current: 40)
@@ -107,33 +114,35 @@ final class FeatureStateStoreTests: XCTestCase {
         store.recordProbe(.ready(original), for: feature, completed: 1)
         store.finishProbe(for: TestFixtures.displayID)
 
-        XCTAssertEqual(store.beginRead(for: feature), original)
+        #expect(store.beginRead(for: feature) == original)
         store.finishRead(updated, for: feature, displayID: TestFixtures.displayID)
         store.reset()
-        XCTAssertTrue(store.restoreCachedProbe(for: TestFixtures.displayID))
-        XCTAssertEqual(store.state(for: feature), .ready(updated))
+        #expect(store.restoreCachedProbe(for: TestFixtures.displayID))
+        #expect(store.state(for: feature) == .ready(updated))
     }
 
-    func testOnlyOneWriteCanBeginAtATime() {
+    @Test
+    func onlyOneWriteCanBeginAtATime() {
         let store = FeatureStateStore()
         let otherFeature = TestFixtures.feature(name: "contrast")
 
-        XCTAssertTrue(store.beginWrite(for: feature))
-        XCTAssertFalse(store.beginWrite(for: otherFeature))
+        #expect(store.beginWrite(for: feature))
+        #expect(!store.beginWrite(for: otherFeature))
         store.failWrite(for: otherFeature)
-        XCTAssertEqual(store.writingFeature, feature.name)
+        #expect(store.writingFeature == feature.name)
 
         let value = TestFixtures.value(current: 40)
         store.finishWrite(value, for: feature, displayID: TestFixtures.displayID)
-        XCTAssertNil(store.writingFeature)
-        XCTAssertEqual(store.state(for: feature), .ready(value))
-        XCTAssertTrue(store.beginWrite(for: otherFeature))
+        #expect(store.writingFeature == nil)
+        #expect(store.state(for: feature) == .ready(value))
+        #expect(store.beginWrite(for: otherFeature))
 
         store.cancelWrite()
-        XCTAssertNil(store.writingFeature)
+        #expect(store.writingFeature == nil)
     }
 
-    func testVisibleFeaturesRequireReadyAdjustableValues() {
+    @Test
+    func visibleFeaturesRequireReadyAdjustableValues() {
         let store = FeatureStateStore()
         let fixedFeature = TestFixtures.feature(name: "fixed")
         let namedFeature = TestFixtures.feature(
@@ -150,21 +159,22 @@ final class FeatureStateStoreTests: XCTestCase {
         store.recordProbe(.unsupported, for: unsupportedFeature, completed: 4)
         store.recordProbe(.failed("failed"), for: failedFeature, completed: 5)
 
-        XCTAssertEqual(store.visibleFeatures(from: features), [feature, namedFeature, failedFeature])
+        #expect(store.visibleFeatures(from: features) == [feature, namedFeature, failedFeature])
     }
 
-    func testCancelOperationsClearsTransientState() {
+    @Test
+    func cancelOperationsClearsTransientState() {
         let store = FeatureStateStore()
         store.beginProbe(features: [feature])
         _ = store.beginRead(for: feature)
-        XCTAssertTrue(store.beginWrite(for: feature))
+        #expect(store.beginWrite(for: feature))
 
         store.cancelOperations()
 
-        XCTAssertNil(store.readingFeature)
-        XCTAssertNil(store.writingFeature)
-        XCTAssertFalse(store.isProbing)
-        XCTAssertEqual(store.completedProbes, 0)
-        XCTAssertEqual(store.state(for: feature), .idle)
+        #expect(store.readingFeature == nil)
+        #expect(store.writingFeature == nil)
+        #expect(!store.isProbing)
+        #expect(store.completedProbes == 0)
+        #expect(store.state(for: feature) == .idle)
     }
 }

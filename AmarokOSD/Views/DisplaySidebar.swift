@@ -2,15 +2,10 @@ import SwiftUI
 
 struct DisplaySidebar: View {
     let model: AppModel
-    @ObservedObject var displays: DisplayStore
-    @ObservedObject var catalog: FeatureCatalogStore
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    init(model: AppModel) {
-        self.model = model
-        displays = model.displayStore
-        catalog = model.catalogStore
-    }
+    private var displays: DisplayStore { model.displayStore }
+    private var catalog: FeatureCatalogStore { model.catalogStore }
 
     private var categorySelection: Binding<FeatureCategory> {
         Binding(

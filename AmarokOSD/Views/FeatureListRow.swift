@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FeatureListRow: View {
     let feature: AgonFeature
-    @ObservedObject var store: FeatureStateStore
+    let store: FeatureStateStore
 
     private var stateDescription: String {
         switch store.state(for: feature) {

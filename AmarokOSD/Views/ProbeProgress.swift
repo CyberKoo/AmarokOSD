@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ProbeProgress: View {
-    @ObservedObject var store: FeatureStateStore
+    let store: FeatureStateStore
     let total: Int
 
     var body: some View {

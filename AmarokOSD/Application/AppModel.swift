@@ -1,20 +1,22 @@
 import Foundation
+import Observation
 
 @MainActor
-final class AppModel: ObservableObject {
-    var client: AgonControlling?
-    var initializationError: AgonError?
-    let makeClient: () async throws -> AgonControlling
+@Observable
+final class AppModel {
+    @ObservationIgnored var client: AgonControlling?
+    @ObservationIgnored var initializationError: AgonError?
+    @ObservationIgnored let makeClient: () async throws -> AgonControlling
     let displayStore = DisplayStore()
     let catalogStore: FeatureCatalogStore
     let featureStore = FeatureStateStore()
     let alertStore = AlertStore()
 
-    var refreshTask: Task<Void, Never>?
-    var readTask: Task<Void, Never>?
-    var probeTask: Task<Void, Never>?
-    var writeTask: Task<Void, Never>?
-    var didStart = false
+    @ObservationIgnored var refreshTask: Task<Void, Never>?
+    @ObservationIgnored var readTask: Task<Void, Never>?
+    @ObservationIgnored var probeTask: Task<Void, Never>?
+    @ObservationIgnored var writeTask: Task<Void, Never>?
+    @ObservationIgnored var didStart = false
 
     init(
         client: AgonControlling?,

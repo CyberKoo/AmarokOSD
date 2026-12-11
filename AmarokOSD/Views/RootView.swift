@@ -4,12 +4,8 @@ import SwiftUI
 
 struct RootView: View {
     let model: AppModel
-    @ObservedObject var displays: DisplayStore
 
-    init(model: AppModel) {
-        self.model = model
-        displays = model.displayStore
-    }
+    private var displays: DisplayStore { model.displayStore }
 
     var body: some View {
         Group {

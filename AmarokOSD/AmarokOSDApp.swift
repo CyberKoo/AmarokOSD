@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct AmarokOSDApp: App {
-    @StateObject private var model = AppFactory.make()
+    @State private var model = AppFactory.make()
 
     var body: some Scene {
         WindowGroup("AmarokOSD") {

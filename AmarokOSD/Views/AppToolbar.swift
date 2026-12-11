@@ -2,14 +2,9 @@ import SwiftUI
 
 struct AppToolbar: ToolbarContent {
     let model: AppModel
-    @ObservedObject var displays: DisplayStore
-    @ObservedObject var featureStates: FeatureStateStore
 
-    init(model: AppModel) {
-        self.model = model
-        displays = model.displayStore
-        featureStates = model.featureStore
-    }
+    private var displays: DisplayStore { model.displayStore }
+    private var featureStates: FeatureStateStore { model.featureStore }
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {

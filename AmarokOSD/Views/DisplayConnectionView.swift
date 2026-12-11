@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DisplayConnectionView: View {
-    @ObservedObject var store: DisplayStore
+    let store: DisplayStore
     let onRefresh: () -> Void
 
     var body: some View {

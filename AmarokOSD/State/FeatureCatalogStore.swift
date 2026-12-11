@@ -1,12 +1,14 @@
 import Foundation
+import Observation
 
 @MainActor
-final class FeatureCatalogStore: ObservableObject {
+@Observable
+final class FeatureCatalogStore {
     let features: [AgonFeature]
-    @Published var selectedName: String?
-    @Published var selectedCategory = FeatureCategory.picture
-    @Published var searchText = ""
-    @Published var isSearchPresented = false
+    var selectedName: String?
+    var selectedCategory = FeatureCategory.picture
+    var searchText = ""
+    var isSearchPresented = false
 
     init(features: [AgonFeature]) {
         self.features = features

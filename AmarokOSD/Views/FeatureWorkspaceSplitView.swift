@@ -2,14 +2,9 @@ import SwiftUI
 
 struct FeatureWorkspaceSplitView: View {
     let model: AppModel
-    @ObservedObject var catalog: FeatureCatalogStore
-    @ObservedObject var featureStates: FeatureStateStore
 
-    init(model: AppModel) {
-        self.model = model
-        catalog = model.catalogStore
-        featureStates = model.featureStore
-    }
+    private var catalog: FeatureCatalogStore { model.catalogStore }
+    private var featureStates: FeatureStateStore { model.featureStore }
 
     private var selectedFeature: AgonFeature? {
         catalog.visibleFeatures(using: featureStates).first { $0.name == catalog.selectedName }

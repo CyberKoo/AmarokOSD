@@ -1,13 +1,26 @@
 import SwiftUI
 
 struct AlertPresenter: View {
-    @ObservedObject var store: AlertStore
+    let store: AlertStore
+
+    private var isPresented: Binding<Bool> {
+        Binding(
+            get: { store.alert != nil },
+            set: { if !$0 { store.alert = nil } }
+        )
+    }
 
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .alert(item: $store.alert) { alert in
-                Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("好")))
+            .alert(
+                store.alert?.title ?? "",
+                isPresented: isPresented,
+                presenting: store.alert
+            ) { _ in
+                Button("好", role: .cancel) {}
+            } message: { alert in
+                Text(alert.message)
             }
     }
 }

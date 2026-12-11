@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DisplaySelectionControls: View {
-    @ObservedObject var store: DisplayStore
+    let store: DisplayStore
     let onSelect: @MainActor @Sendable (String?) -> Void
     let onRefresh: () -> Void
 

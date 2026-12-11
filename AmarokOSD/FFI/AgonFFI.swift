@@ -16,6 +16,6 @@ enum AgonFFI {
 
     static func string(from pointer: UnsafePointer<CChar>?) -> String {
         guard let pointer else { return "" }
-        return String(validatingUTF8: pointer) ?? ""
+        return String(validatingCString: pointer) ?? ""
     }
 }

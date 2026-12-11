@@ -3,13 +3,8 @@ import SwiftUI
 struct FeatureDetailContainer: View {
     let model: AppModel
     let feature: AgonFeature
-    @ObservedObject var features: FeatureStateStore
 
-    init(model: AppModel, feature: AgonFeature) {
-        self.model = model
-        self.feature = feature
-        features = model.featureStore
-    }
+    private var features: FeatureStateStore { model.featureStore }
 
     var body: some View {
         FeatureDetailView(

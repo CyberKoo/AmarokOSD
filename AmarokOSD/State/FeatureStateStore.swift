@@ -1,13 +1,14 @@
-import Foundation
+import Observation
 
 @MainActor
-final class FeatureStateStore: ObservableObject {
-    @Published private(set) var states: [String: AgonFeatureState] = [:]
-    @Published private(set) var readingFeature: String?
-    @Published private(set) var writingFeature: String?
-    @Published private(set) var isProbing = false
-    @Published private(set) var completedProbes = 0
-    private var probeCache: [String: [String: AgonFeatureState]] = [:]
+@Observable
+final class FeatureStateStore {
+    private(set) var states: [String: AgonFeatureState] = [:]
+    private(set) var readingFeature: String?
+    private(set) var writingFeature: String?
+    private(set) var isProbing = false
+    private(set) var completedProbes = 0
+    @ObservationIgnored private var probeCache: [String: [String: AgonFeatureState]] = [:]
 
     func beginRead(for feature: AgonFeature) -> AgonValue? {
         readingFeature = feature.name
