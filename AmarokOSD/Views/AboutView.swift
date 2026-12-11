@@ -6,7 +6,7 @@ struct AboutView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
+            Image(nsImage: appIcon)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 96, height: 96)
@@ -47,6 +47,14 @@ struct AboutView: View {
         .background(AppBackground())
     }
 
+    private var appIcon: NSImage {
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let image = NSImage(contentsOf: iconURL) {
+            return image
+        }
+        return NSApplication.shared.applicationIconImage
+    }
+
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
@@ -54,4 +62,8 @@ struct AboutView: View {
     private var build: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
     }
+}
+
+#Preview {
+    AboutView(onClose: {})
 }
