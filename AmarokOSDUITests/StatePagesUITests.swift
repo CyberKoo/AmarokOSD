@@ -55,10 +55,10 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
     }
 
     func testProbeCanBeCancelledFromMenu() {
-        launchApp(scenario: "-SimulatedSlowProbing", waitsForMainPage: false)
+        launchApp(scenario: "-SimulatedCancellableProbing", waitsForMainPage: false)
         XCTAssertTrue(app.buttons["probe-cancel"].waitForExistence(timeout: 10))
 
-        clickMenuItem(named: "取消探测", in: app)
+        clickMenuItem(named: "取消探测", inMenu: "显示", in: app)
 
         XCTAssertTrue(app.buttons["probe-all"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["probe-cancel"].exists)

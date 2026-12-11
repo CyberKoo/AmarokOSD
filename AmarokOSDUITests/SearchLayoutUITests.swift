@@ -30,7 +30,7 @@ final class SearchLayoutUITests: AmarokOSDStateUITestCase {
 
     func testSearchMenuCommandPresentsNativeSearch() {
         launchApp()
-        clickMenuItem(named: "搜索功能", in: app)
+        clickMenuItem(named: "搜索功能", inMenu: "编辑", in: app)
         XCTAssertTrue(visibleSearchField(in: app).waitForExistence(timeout: 3))
     }
 }

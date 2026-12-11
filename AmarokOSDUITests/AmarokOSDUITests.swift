@@ -57,7 +57,7 @@ final class AmarokOSDUITests: XCTestCase {
     }
 
     func testRefreshCommandIsAvailableInMenu() {
-        clickMenuItem(named: "刷新显示器", in: app)
+        clickMenuItem(named: "刷新显示器", inMenu: "显示", in: app)
         revealSidebarIfNeeded(in: app)
         XCTAssertTrue(app.buttons["display-info"].waitForExistence(timeout: 10))
         XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 10))

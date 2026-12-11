@@ -2,16 +2,19 @@ import XCTest
 
 @MainActor
 extension XCTestCase {
-    func clickMenuItem(named name: String, in app: XCUIApplication) {
-        for menu in app.menuBars.firstMatch.menuBarItems.allElementsBoundByIndex {
-            menu.click()
-            let item = app.menuItems[name]
-            if item.waitForExistence(timeout: 0.5) {
-                item.click()
-                return
-            }
-            menu.click()
+    func clickMenuItem(named name: String, inMenu menuName: String, in app: XCUIApplication) {
+        let menu = app.menuBars.firstMatch.menuBarItems[menuName]
+        guard menu.waitForExistence(timeout: 3) else {
+            XCTFail("找不到菜单 \(menuName)")
+            return
         }
-        XCTFail("找不到菜单命令 \(name)")
+        menu.click()
+
+        let item = app.menuItems[name]
+        guard item.waitForExistence(timeout: 3) else {
+            XCTFail("找不到菜单命令 \(name)")
+            return
+        }
+        item.click()
     }
 }

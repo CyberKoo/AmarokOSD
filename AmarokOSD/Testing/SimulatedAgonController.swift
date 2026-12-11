@@ -9,6 +9,7 @@ enum SimulatedAgonScenario: Sendable {
     case readFailure
     case probeFailure
     case slowProbing
+    case cancellableProbing
 
     static var current: Self {
         let arguments = ProcessInfo.processInfo.arguments
@@ -18,6 +19,7 @@ enum SimulatedAgonScenario: Sendable {
         if arguments.contains("-SimulatedReadFailure") { return .readFailure }
         if arguments.contains("-SimulatedProbeFailure") { return .probeFailure }
         if arguments.contains("-SimulatedSlowProbing") { return .slowProbing }
+        if arguments.contains("-SimulatedCancellableProbing") { return .cancellableProbing }
         return .standard
     }
 }
@@ -93,7 +95,9 @@ actor SimulatedAgonController: AgonControlling {
         if scenario == .probeFailure && feature == "brightness" {
             throw AgonError(kind: .transport, message: "仿真探测失败")
         }
-        if scenario == .slowProbing {
+        if scenario == .cancellableProbing {
+            try await Task.sleep(for: .seconds(60))
+        } else if scenario == .slowProbing {
             try await Task.sleep(for: .milliseconds(250))
         }
         return AgonProbe(isSupported: true, value: try value(displayID: displayID, feature: feature))
