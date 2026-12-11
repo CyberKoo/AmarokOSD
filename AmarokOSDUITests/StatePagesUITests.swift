@@ -7,6 +7,7 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
 
         XCTAssertTrue(app.staticTexts["正在探测功能"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["正在与显示器通信…"].exists)
+        XCTAssertFalse(app.staticTexts["选择一项功能"].exists)
         saveScreenshot(of: app, named: "state-initial-probe")
     }
 
@@ -15,8 +16,8 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
 
         XCTAssertTrue(app.staticTexts["没有支持的功能"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["no-supported-features-state"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["feature-read"].exists)
-        XCTAssertFalse(app.buttons["feature-search-button"].exists)
+        XCTAssertFalse(app.staticTexts["选择一项功能"].exists)
+        XCTAssertFalse(app.buttons["feature-read-brightness"].exists)
         saveScreenshot(of: app, named: "state-no-supported-features")
     }
 
@@ -30,7 +31,8 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
     func testReadFailureState() {
         launchApp(scenario: "-SimulatedProbeFailure", waitsForMainPage: false)
 
-        XCTAssertTrue(app.staticTexts["读取失败"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["仿真探测失败"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["feature-read-brightness"].exists)
         saveScreenshot(of: app, named: "state-read-failure")
     }
 
@@ -38,7 +40,6 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
         launchApp(scenario: "-SimulatedSearchEmpty", waitsForMainPage: false)
 
         XCTAssertTrue(app.descendants(matching: .any)["search-empty-state"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["feature-detail"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["选择一项功能"].exists)
         saveScreenshot(of: app, named: "state-search-empty")
     }

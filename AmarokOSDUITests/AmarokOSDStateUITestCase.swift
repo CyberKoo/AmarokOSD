@@ -23,7 +23,10 @@ class AmarokOSDStateUITestCase: XCTestCase {
 
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
         if waitsForMainPage {
-            XCTAssertTrue(app.buttons["feature-read"].waitForExistence(timeout: 10))
+            let anyReadButton = app.buttons.matching(
+                NSPredicate(format: "identifier BEGINSWITH 'feature-read-'")
+            ).firstMatch
+            XCTAssertTrue(anyReadButton.waitForExistence(timeout: 10))
         }
     }
 }

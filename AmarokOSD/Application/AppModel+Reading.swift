@@ -10,10 +10,11 @@ extension AppModel {
         readTask = Task {
             do {
                 let value = try await client.read(displayID: displayID, feature: feature.name)
-                guard isCurrent(displayID: displayID, feature: feature), !Task.isCancelled else { return }
+                guard displayStore.selectedID == displayID, !Task.isCancelled else { return }
                 featureStore.finishRead(value, for: feature, displayID: displayID)
+                draftStore.clearDraft(for: feature.name)
             } catch {
-                guard isCurrent(displayID: displayID, feature: feature), !Task.isCancelled else { return }
+                guard displayStore.selectedID == displayID, !Task.isCancelled else { return }
                 featureStore.failRead(
                     for: feature,
                     displayID: displayID,
@@ -25,9 +26,5 @@ extension AppModel {
                 }
             }
         }
-    }
-
-    private func isCurrent(displayID: String, feature: AgonFeature) -> Bool {
-        displayStore.selectedID == displayID && catalogStore.selectedFeature == feature
     }
 }

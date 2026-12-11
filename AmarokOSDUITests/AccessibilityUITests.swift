@@ -2,35 +2,35 @@ import XCTest
 
 @MainActor
 final class AccessibilityUITests: AmarokOSDStateUITestCase {
-    func testReduceTransparencyKeepsSelectedRowsVisible() {
+    func testReduceTransparencyKeepsControlsVisible() {
         launchApp(scenario: "-SimulatedReduceTransparency")
 
-        let brightnessRow = featureRow("brightness", in: app)
-        XCTAssertTrue(brightnessRow.waitForExistence(timeout: 5))
-        XCTAssertEqual(brightnessRow.value as? String, "当前值 25")
+        XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sliders["feature-value-slider-brightness"].exists)
         saveScreenshot(of: app, named: "accessibility-reduced-transparency")
     }
 
-    func testIncreasedContrastKeepsSelectionVisible() {
+    func testIncreasedContrastKeepsControlsVisible() {
         launchApp(scenario: "-SimulatedIncreaseContrast")
 
         XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 5))
         saveScreenshot(of: app, named: "accessibility-increased-contrast")
     }
 
-    func testLongFeatureValueIsExposedToAccessibility() {
+    func testInlineControlValuesAreExposedToAccessibility() {
         launchApp()
 
-        let adaptiveSyncRow = featureRow("adaptive-sync", in: app)
-        XCTAssertTrue(adaptiveSyncRow.waitForExistence(timeout: 5))
-        XCTAssertEqual(adaptiveSyncRow.value as? String, "当前值 关闭")
+        let readout = app.descendants(matching: .any)["feature-value-text-brightness"].firstMatch
+        XCTAssertTrue(readout.waitForExistence(timeout: 5))
+        XCTAssertEqual(readout.value as? String, "25 / 100")
+        XCTAssertTrue(featureRow("adaptive-sync", in: app).exists)
         saveScreenshot(of: app, named: "accessibility-values")
     }
 
     func testLargeTextKeepsPrimaryActionsReachable() {
         launchApp(scenario: "-SimulatedLargeText")
 
-        let readButton = app.buttons["feature-read"]
+        let readButton = app.buttons["feature-read-brightness"]
         XCTAssertTrue(readButton.waitForExistence(timeout: 5))
         XCTAssertTrue(readButton.isHittable)
         revealSidebarIfNeeded(in: app)

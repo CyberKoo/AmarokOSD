@@ -177,6 +177,24 @@ struct FeatureCatalogStoreTests {
         #expect(store.selectedName == nil)
     }
 
+    @Test
+    func visibleFeatureCountReflectsProbedAdjustableFeaturesPerCategory() {
+        let features = [brightness, gamma, inputSource, pixelOrbiting]
+        let store = FeatureCatalogStore(features: features)
+        let states = FeatureStateStore()
+        states.beginProbe(features: features)
+        states.recordProbe(.ready(TestFixtures.value()), for: brightness, completed: 1)
+        states.recordProbe(.ready(TestFixtures.value()), for: gamma, completed: 2)
+        states.recordProbe(.unsupported, for: inputSource, completed: 3)
+        states.recordProbe(.ready(TestFixtures.value(maximum: 0)), for: pixelOrbiting, completed: 4)
+        states.finishProbe(for: TestFixtures.displayID)
+
+        #expect(store.visibleFeatureCount(in: .picture, using: states) == 1)
+        #expect(store.visibleFeatureCount(in: .gaming, using: states) == 1)
+        #expect(store.visibleFeatureCount(in: .inputAndAudio, using: states) == 0)
+        #expect(store.visibleFeatureCount(in: .panelCare, using: states) == 0)
+    }
+
     private func readyStates(for features: [AgonFeature]) -> FeatureStateStore {
         let states = FeatureStateStore()
         states.beginProbe(features: features)

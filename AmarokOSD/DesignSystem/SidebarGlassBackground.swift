@@ -7,35 +7,36 @@ struct SidebarGlassBackground: NSViewRepresentable {
         view.material = .sidebar
         view.blendingMode = .behindWindow
         view.state = .followsWindowActiveState
-        view.alphaValue = 0.72
         return view
     }
 
-    func updateNSView(_ nsView: SidebarGlassEffectView, context: Context) {
-        nsView.configureGlass()
-    }
+    func updateNSView(_ nsView: SidebarGlassEffectView, context: Context) {}
 }
 
 final class SidebarGlassEffectView: NSVisualEffectView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        configureGlass()
-    }
-
-    func configureGlass() {
         window?.isOpaque = false
         window?.backgroundColor = .clear
+    }
+}
 
-        guard #available(macOS 26.0, *) else { return }
-        var ancestor = superview
-        while let view = ancestor {
-            if let glass = view as? NSGlassEffectView {
-                glass.style = .clear
-                glass.tintColor = nil
-                glass.cornerRadius = 0
-                return
+extension View {
+    @ViewBuilder
+    func sidebarGlassBackground(reduceTransparency: Bool) -> some View {
+        if #available(macOS 26.0, *) {
+            self
+        } else {
+            background {
+                Group {
+                    if reduceTransparency {
+                        AppTheme.pageBackground
+                    } else {
+                        SidebarGlassBackground()
+                    }
+                }
+                .ignoresSafeArea()
             }
-            ancestor = view.superview
         }
     }
 }

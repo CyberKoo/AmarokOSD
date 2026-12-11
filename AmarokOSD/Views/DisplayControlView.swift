@@ -16,15 +16,22 @@ struct DisplayControlView: View {
         )
     }
 
+    private var ambientCategory: FeatureCategory? {
+        catalog.hasSearchQuery ? nil : catalog.selectedCategory
+    }
+
     var body: some View {
         @Bindable var bindableCatalog = catalog
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            DisplaySidebar(model: model)
-                .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 280)
+            DisplaySidebar(model: model, ambientCategory: ambientCategory)
+                .navigationSplitViewColumnWidth(min: 244, ideal: 260, max: 300)
         } detail: {
-            FeatureWorkspaceSplitView(model: model)
+            FeatureCategoryStageView(model: model)
+                .background {
+                    AmbientMeshBackground(category: ambientCategory)
+                        .extendedBackgroundIfAvailable()
+                }
         }
-        .navigationSplitViewStyle(.balanced)
         .searchable(
             text: searchText,
             isPresented: $bindableCatalog.isSearchPresented,
@@ -36,7 +43,7 @@ struct DisplayControlView: View {
         }
         .navigationTitle(displays.selectedDisplay?.name ?? "显示器设置")
         .toolbarTitleDisplayMode(.inline)
-        .windowToolbarBackground(AppTheme.pageBackground)
+        .windowToolbarBackground(Color.clear)
         .background(WidthReader(onChange: updateWidth))
         .onAppear(perform: model.reconcileFeatureSelection)
         .onChange(of: displays.selectedID) { _, _ in
@@ -54,6 +61,17 @@ struct DisplayControlView: View {
         availableWidth = width
         if WorkspaceColumnLayout.crossedThreshold(from: previousWidth, to: width) {
             columnVisibility = WorkspaceColumnLayout.visibility(for: width)
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func extendedBackgroundIfAvailable() -> some View {
+        if #available(macOS 26.0, *) {
+            backgroundExtensionEffect()
+        } else {
+            self
         }
     }
 }

@@ -32,6 +32,7 @@ extension AppModel {
                 }
             }
             featureStore.finishProbe(for: displayID)
+            draftStore.reconcile(with: featureStore)
         }
     }
 

@@ -44,6 +44,11 @@ final class FeatureCatalogStore {
         return featureStates.visibleFeatures(from: candidates)
     }
 
+    func visibleFeatureCount(in category: FeatureCategory, using featureStates: FeatureStateStore) -> Int {
+        let categoryFeatures = features.filter { $0.category == category }
+        return featureStates.visibleFeatures(from: categoryFeatures).count
+    }
+
     func filteredFeatures(in category: FeatureCategory) -> [AgonFeature] {
         filteredFeatures.filter { $0.category == category }
     }

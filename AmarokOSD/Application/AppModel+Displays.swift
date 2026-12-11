@@ -30,6 +30,7 @@ extension AppModel {
                 let selectionChanged = displayStore.selectedID != previousID
                 var restoredFromCache = false
                 if selectionChanged {
+                    draftStore.clearAll()
                     featureStore.reset()
                     if let selectedID = displayStore.selectedID {
                         restoredFromCache = featureStore.restoreCachedProbe(for: selectedID)
@@ -55,6 +56,7 @@ extension AppModel {
         guard displayStore.selectedID != id else { return }
         displayStore.selectedID = id
         cancelOperations()
+        draftStore.clearAll()
         featureStore.reset()
         if let id, featureStore.restoreCachedProbe(for: id) { return }
         probeAllFeatures()

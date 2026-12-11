@@ -2,26 +2,30 @@ import XCTest
 
 @MainActor
 final class WorkspaceNavigationUITests: AmarokOSDStateUITestCase {
-    func testSidebarListAndDetailCoexistWithoutToolbarCategories() {
+    func testSidebarAndGroupedStageCoexist() {
         launchApp()
         revealSidebarIfNeeded(in: app)
 
         XCTAssertTrue(app.descendants(matching: .any)["workspace-sidebar"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["feature-list"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["feature-detail"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["feature-stage"].firstMatch.exists)
         XCTAssertTrue(app.windows.firstMatch.title.contains("Simulated Display"))
         XCTAssertFalse(app.toolbars.firstMatch.descendants(matching: .any)["category-picture"].exists)
-        saveScreenshot(of: app, named: "workspace-three-columns")
+        saveScreenshot(of: app, named: "workspace-two-columns")
     }
 
-    func testSidebarCanCollapseWithoutHidingListOrDetail() {
+    func testSidebarCanCollapseWhileKeepingStageAndDisplayHeaderUsable() {
         launchApp()
         revealSidebarIfNeeded(in: app)
         hideSidebarIfNeeded(in: app)
 
-        XCTAssertTrue(app.descendants(matching: .any)["feature-list"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["feature-detail"].firstMatch.exists)
-        for identifier in ["feature-read", "feature-value-slider", "feature-decrement", "feature-increment"] {
+        XCTAssertTrue(app.descendants(matching: .any)["feature-stage"].firstMatch.exists)
+        for identifier in [
+            "stage-display-info",
+            "feature-read-brightness",
+            "feature-value-slider-brightness",
+            "feature-decrement-brightness",
+            "feature-increment-brightness"
+        ] {
             XCTAssertTrue(app.descendants(matching: .any)[identifier].firstMatch.exists)
         }
         saveScreenshot(of: app, named: "workspace-sidebar-collapsed")
@@ -31,7 +35,7 @@ final class WorkspaceNavigationUITests: AmarokOSDStateUITestCase {
             XCTAssertTrue(app.descendants(matching: .any)["category-\(identifier)"].firstMatch.exists)
         }
         XCTAssertFalse(app.descendants(matching: .any)["category-more"].exists)
-        XCTAssertTrue(app.buttons["feature-read"].exists)
+        XCTAssertTrue(app.buttons["feature-read-brightness"].exists)
         saveScreenshot(of: app, named: "workspace-sidebar-expanded")
     }
 
@@ -48,9 +52,12 @@ final class WorkspaceNavigationUITests: AmarokOSDStateUITestCase {
         }
         let originalLabels = categories.map(\.label)
 
-        XCTAssertTrue(app.buttons["feature-read"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["feature-read-brightness"].waitForExistence(timeout: 15))
         XCTAssertEqual(categories.map(\.label), originalLabels)
-        XCTAssertEqual(featureRow("brightness", in: app).value as? String, "当前值 25")
+        XCTAssertEqual(
+            app.descendants(matching: .any)["feature-value-text-brightness"].firstMatch.value as? String,
+            "25 / 100"
+        )
         saveScreenshot(of: app, named: "workspace-slow-probe-stable")
     }
 }

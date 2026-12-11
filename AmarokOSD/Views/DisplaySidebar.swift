@@ -2,22 +2,29 @@ import SwiftUI
 
 struct DisplaySidebar: View {
     let model: AppModel
+    var ambientCategory: FeatureCategory?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
 
     private var displays: DisplayStore { model.displayStore }
     private var catalog: FeatureCatalogStore { model.catalogStore }
+    private var featureStates: FeatureStateStore { model.featureStore }
 
-    private var categorySelection: Binding<FeatureCategory> {
-        Binding(
-            get: { catalog.selectedCategory },
-            set: { category in
-                Task { @MainActor in model.selectCategory(category) }
+    private var activeCategory: FeatureCategory? {
+        catalog.hasSearchQuery ? nil : catalog.selectedCategory
+    }
+
+    private var categoryCounts: [FeatureCategory: Int]? {
+        guard !featureStates.isProbing, !featureStates.states.isEmpty else { return nil }
+        return Dictionary(
+            uniqueKeysWithValues: catalog.populatedCategories.map { category in
+                (category, catalog.visibleFeatureCount(in: category, using: featureStates))
             }
         )
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             DisplaySelectionControls(
                 store: displays,
                 onSelect: { id in
@@ -26,23 +33,32 @@ struct DisplaySidebar: View {
                 onRefresh: model.refreshDisplays
             )
             .padding(.horizontal, 14)
-            .padding(.top, 14)
+            .padding(.top, 12)
+
+            Divider()
+                .opacity(0.3)
+                .padding(.horizontal, 14)
 
             FeatureCategoryList(
                 categories: catalog.populatedCategories,
-                selection: categorySelection
+                counts: categoryCounts,
+                selectedCategory: activeCategory,
+                onSelect: { category in
+                    Task { @MainActor in model.selectCategory(category) }
+                }
             )
+            .padding(.horizontal, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
-            Group {
-                if reduceTransparency {
-                    AppTheme.pageBackground
-                } else {
-                    SidebarGlassBackground()
+            ZStack {
+                AmbientMeshBackground(category: ambientCategory)
+                if !reduceTransparency {
+                    Rectangle()
+                        .fill(colorScheme == .dark ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.regularMaterial))
+                        .ignoresSafeArea()
                 }
             }
-            .ignoresSafeArea()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace-sidebar")
@@ -51,7 +67,7 @@ struct DisplaySidebar: View {
 
 #if DEBUG
 #Preview {
-    DisplaySidebar(model: AppFactory.makeSimulated())
+    DisplaySidebar(model: AppFactory.makeSimulated(), ambientCategory: .picture)
         .frame(width: 260, height: 700)
 }
 #endif

@@ -11,7 +11,7 @@ final class AmarokOSDUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["feature-read"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["feature-read-brightness"].waitForExistence(timeout: 10))
     }
 
     override func tearDown() async throws {
@@ -19,7 +19,7 @@ final class AmarokOSDUITests: XCTestCase {
         app = nil
     }
 
-    func testMainPageShowsDisplayAndBrightnessEditor() {
+    func testMainPageShowsDisplayAndGroupedPictureControls() {
         revealSidebarIfNeeded(in: app)
 
         XCTAssertTrue(app.staticTexts["显示器"].exists)
@@ -27,10 +27,12 @@ final class AmarokOSDUITests: XCTestCase {
         XCTAssertTrue(app.buttons["display-refresh"].exists)
         XCTAssertTrue(app.buttons["display-info"].exists)
         XCTAssertTrue(featureRow("brightness", in: app).exists)
-        XCTAssertTrue(app.sliders["feature-value-slider"].exists)
-        XCTAssertTrue(app.buttons["feature-increment"].exists)
-        XCTAssertFalse(app.buttons["feature-apply"].isEnabled)
-        saveScreenshot(of: app, named: "main-three-column-workspace")
+        XCTAssertTrue(featureRow("contrast", in: app).exists)
+        XCTAssertTrue(featureRow("adaptive-sync", in: app).exists)
+        XCTAssertTrue(app.sliders["feature-value-slider-brightness"].exists)
+        XCTAssertTrue(app.buttons["feature-increment-brightness"].exists)
+        XCTAssertFalse(app.buttons["feature-apply"].exists)
+        saveScreenshot(of: app, named: "main-grouped-workspace")
     }
 
     func testDisplayInformationPopover() {
@@ -53,7 +55,7 @@ final class AmarokOSDUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["display-info"].waitForExistence(timeout: 10))
         XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["feature-read"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["feature-read-brightness"].waitForExistence(timeout: 10))
     }
 
     func testRefreshCommandIsAvailableInMenu() {
@@ -63,35 +65,53 @@ final class AmarokOSDUITests: XCTestCase {
         XCTAssertTrue(featureRow("brightness", in: app).waitForExistence(timeout: 10))
     }
 
-    func testCategoryAndFeatureNavigation() {
+    func testCategoryNavigationShowsGamingControlsDirectly() {
         selectCategory("gaming", in: app)
 
         let gammaRow = featureRow("gamma", in: app)
         XCTAssertTrue(gammaRow.waitForExistence(timeout: 5))
-        gammaRow.click()
-
-        XCTAssertTrue(app.staticTexts["Gamma"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["gamma · DDC 0x32"].exists)
-        XCTAssertTrue(app.buttons["feature-read"].exists)
+        XCTAssertEqual(gammaRow.label, "Gamma")
+        XCTAssertEqual(gammaRow.value as? String, "DDC 0x32")
+        XCTAssertTrue(app.buttons["feature-read-gamma"].exists)
     }
 
-    func testNumericEditCanBeAppliedAndReadBack() {
+    func testMultiFeatureDraftResetApplyAndReadBack() {
         let applyButton = app.buttons["feature-apply"]
-        XCTAssertFalse(applyButton.isEnabled)
+        let resetButton = app.buttons["feature-reset"]
+        let readout = app.descendants(matching: .any)["feature-value-text-brightness"].firstMatch
+        XCTAssertFalse(applyButton.exists)
+        XCTAssertFalse(resetButton.exists)
 
-        app.buttons["feature-increment"].click()
-        XCTAssertTrue(app.staticTexts["26"].waitForExistence(timeout: 3))
-        XCTAssertTrue(applyButton.isEnabled)
+        app.buttons["feature-increment-brightness"].click()
+        app.buttons["feature-increment-contrast"].click()
+        XCTAssertTrue(app.staticTexts["已修改 2 项"].waitForExistence(timeout: 3))
+        XCTAssertTrue(applyButton.waitForExistence(timeout: 3))
+        XCTAssertTrue(resetButton.exists)
+
+        resetButton.click()
+        let resetExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "25 / 100"),
+            object: readout
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [resetExpectation], timeout: 3), .completed)
+        XCTAssertFalse(applyButton.exists)
+
+        app.buttons["feature-increment-brightness"].click()
+        let incrementedExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "26 / 100"),
+            object: readout
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [incrementedExpectation], timeout: 3), .completed)
+        XCTAssertTrue(applyButton.waitForExistence(timeout: 3))
 
         applyButton.click()
-        let disabledExpectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "enabled == false"),
+        let dismissedExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
             object: applyButton
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [disabledExpectation], timeout: 5), .completed)
-        XCTAssertTrue(app.staticTexts["已读取"].exists)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissedExpectation], timeout: 5), .completed)
 
-        app.buttons["feature-read"].click()
-        XCTAssertTrue(app.staticTexts["26"].waitForExistence(timeout: 3))
+        app.buttons["feature-read-brightness"].click()
+        XCTAssertEqual(readout.value as? String, "26 / 100")
     }
 }

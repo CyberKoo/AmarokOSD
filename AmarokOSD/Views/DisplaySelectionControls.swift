@@ -4,6 +4,7 @@ struct DisplaySelectionControls: View {
     let store: DisplayStore
     let onSelect: @MainActor @Sendable (String?) -> Void
     let onRefresh: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var selection: Binding<String?> {
         Binding(
@@ -40,6 +41,7 @@ struct DisplaySelectionControls: View {
                     EmptyView()
                 }
                 .pickerStyle(.menu)
+                .disabled(store.isRefreshing)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .help(store.selectedDisplay?.name ?? "选择显示器")
                 .accessibilityLabel("选择显示器")
@@ -49,11 +51,10 @@ struct DisplaySelectionControls: View {
                     DisplayInfoButton(display: display)
                 }
             }
-            .overlay {
-                DisplayDiscoveryStatus(store: store)
-                    .allowsHitTesting(false)
-            }
+
+            DisplayDiscoveryStatus(store: store)
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: store.isRefreshing)
     }
 }
 

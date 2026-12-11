@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct WorkspaceColumnLayout {
-    static let sidebarCollapseThreshold = 1_000.0
+    static let sidebarCollapseThreshold = 860.0
 
     static func visibility(for width: Double) -> NavigationSplitViewVisibility {
-        usesCompactColumns(for: width) ? .doubleColumn : .all
+        usesCompactColumns(for: width) ? .detailOnly : .all
     }
 
     static func crossedThreshold(from previousWidth: Double, to width: Double) -> Bool {

@@ -17,39 +17,33 @@ final class SelectionBehaviorUITests: AmarokOSDStateUITestCase {
         saveScreenshot(of: app, named: "selection-multiple-displays")
     }
 
-    func testFeatureSelectionChangesDetail() {
+    func testMultiplePictureControlsAreDirectlyAdjustable() {
         launchApp()
 
-        let contrastRow = featureRow("contrast", in: app)
-        XCTAssertTrue(contrastRow.waitForExistence(timeout: 5))
-        contrastRow.click()
-
-        XCTAssertTrue(app.staticTexts["contrast · DDC 0x12"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.sliders["feature-value-slider-brightness"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sliders["feature-value-slider-contrast"].exists)
+        XCTAssertEqual(featureRow("contrast", in: app).value as? String, "DDC 0x12")
     }
 
-    func testNamedValueSelectionEnablesApplyAndReadsBack() {
+    func testNamedValueSelectionShowsFloatingBarAndApplies() {
         launchApp(scenario: "-SimulatedIncreaseContrast")
         selectCategory("gaming", in: app)
 
-        let gammaRow = featureRow("gamma", in: app)
-        XCTAssertTrue(gammaRow.waitForExistence(timeout: 5))
-        gammaRow.click()
-
         let option = app.buttons["Gamma 2"]
-        XCTAssertTrue(option.waitForExistence(timeout: 3))
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.click()
 
         XCTAssertTrue(option.isSelected)
         let applyButton = app.buttons["feature-apply"]
-        XCTAssertTrue(applyButton.isEnabled)
+        XCTAssertTrue(applyButton.waitForExistence(timeout: 3))
         saveScreenshot(of: app, named: "selection-named-value")
 
         applyButton.click()
-        let disabledExpectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "enabled == false"),
+        let dismissedExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
             object: applyButton
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [disabledExpectation], timeout: 5), .completed)
-        XCTAssertEqual(gammaRow.value as? String, "当前值 Gamma 2")
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissedExpectation], timeout: 5), .completed)
+        XCTAssertTrue(app.staticTexts["Gamma 2"].exists)
     }
 }

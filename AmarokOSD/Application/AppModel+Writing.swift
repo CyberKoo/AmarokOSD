@@ -1,6 +1,64 @@
 import Foundation
 
 extension AppModel {
+    func setDraft(_ value: UInt16, for feature: AgonFeature) {
+        guard case .ready(let current) = featureStore.state(for: feature) else { return }
+        draftStore.setDraft(value, for: feature, current: current)
+    }
+
+    func resetDraft(for feature: AgonFeature) {
+        draftStore.clearDraft(for: feature.name)
+    }
+
+    func resetAllDrafts() {
+        draftStore.clearAll()
+    }
+
+    func applyPendingDrafts(confirmed: Bool) {
+        guard let client,
+              let displayID = displayStore.selectedID,
+              featureStore.writingFeature == nil else { return }
+
+        let pending = draftStore.pendingChanges(
+            in: catalogStore.features,
+            featureStates: featureStore
+        )
+        guard !pending.isEmpty else { return }
+
+        if pending.contains(where: { $0.feature.requiresWriteConfirmation }) && !confirmed {
+            alertStore.alert = AgonAlert(
+                title: "需要确认修改",
+                message: "待应用的设置中包含可能中断画面或启动面板维护的项目，请确认后再继续。"
+            )
+            return
+        }
+
+        cancelRead()
+        cancelProbe()
+
+        writeTask = Task {
+            for change in pending {
+                guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
+                guard featureStore.beginWrite(for: change.feature) else { return }
+                do {
+                    let readback = try await client.set(
+                        displayID: displayID,
+                        feature: change.feature.name,
+                        value: change.value
+                    )
+                    guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
+                    featureStore.finishWrite(readback, for: change.feature, displayID: displayID)
+                    draftStore.clearDraft(for: change.feature.name)
+                } catch {
+                    guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
+                    featureStore.failWrite(for: change.feature)
+                    show(error)
+                    return
+                }
+            }
+        }
+    }
+
     func set(_ value: UInt16, for feature: AgonFeature, confirmed: Bool) {
         guard let client, let displayID = displayStore.selectedID else { return }
         guard !feature.requiresWriteConfirmation || confirmed else {
@@ -27,6 +85,7 @@ extension AppModel {
                 let readback = try await client.set(displayID: displayID, feature: feature.name, value: value)
                 guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                 featureStore.finishWrite(readback, for: feature, displayID: displayID)
+                draftStore.clearDraft(for: feature.name)
             } catch {
                 guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                 featureStore.failWrite(for: feature)

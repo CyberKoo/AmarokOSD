@@ -168,6 +168,28 @@ struct AppModelTests {
         #expect(model.featureStore.state(for: brightness) == .ready(TestFixtures.value(current: 45)))
     }
 
+    @Test
+    func applyPendingDraftsWritesMultipleFeaturesAndClearsDrafts() async {
+        let controller = StubAgonController(displays: [primaryDisplay])
+        let model = makeModel(controller: controller)
+
+        model.loadDisplays()
+        await model.refreshTask?.value
+        await model.probeTask?.value
+
+        model.setDraft(40, for: brightness)
+        model.setDraft(65, for: contrast)
+        #expect(model.draftStore.drafts.count == 2)
+
+        model.applyPendingDrafts(confirmed: false)
+        await model.writeTask?.value
+
+        #expect(model.draftStore.drafts.isEmpty)
+        #expect(model.featureStore.state(for: brightness) == .ready(TestFixtures.value(current: 40)))
+        #expect(model.featureStore.state(for: contrast) == .ready(TestFixtures.value(current: 65)))
+        #expect(await controller.setCallCount == 2)
+    }
+
     private func makeModel(controller: StubAgonController) -> AppModel {
         AppModel(
             client: controller,

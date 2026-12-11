@@ -10,6 +10,7 @@ final class AppModel {
     let displayStore = DisplayStore()
     let catalogStore: FeatureCatalogStore
     let featureStore = FeatureStateStore()
+    let draftStore = FeatureDraftStore()
     let alertStore = AlertStore()
 
     @ObservationIgnored var refreshTask: Task<Void, Never>?
