@@ -44,6 +44,7 @@ struct DisplayControlView: View {
         .navigationTitle(displays.selectedDisplay?.name ?? "显示器设置")
         .toolbarTitleDisplayMode(.inline)
         .windowToolbarBackground(Color.clear)
+        .toolbarSearchMaxWidth(190)
         .background(WidthReader(onChange: updateWidth))
         .onAppear(perform: model.reconcileFeatureSelection)
         .onChange(of: displays.selectedID) { _, _ in

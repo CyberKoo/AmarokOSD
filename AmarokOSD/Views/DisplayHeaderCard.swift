@@ -65,7 +65,6 @@ struct DisplayHeaderCard: View {
                 }
 
                 DisplayInfoButton(display: display)
-                    .accessibilityIdentifier("stage-display-info")
             }
             .padding(.horizontal, AppTheme.cardPadding)
             .padding(.vertical, 14)

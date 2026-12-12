@@ -20,7 +20,7 @@ final class WorkspaceNavigationUITests: AmarokOSDStateUITestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)["feature-stage"].firstMatch.exists)
         for identifier in [
-            "stage-display-info",
+            "display-info",
             "feature-read-brightness",
             "feature-value-slider-brightness",
             "feature-decrement-brightness",

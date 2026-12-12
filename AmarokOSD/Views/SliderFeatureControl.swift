@@ -82,19 +82,15 @@ struct SliderFeatureControl: View {
                             )
                         )
                         .overlay(alignment: .top) {
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [.white.opacity(0.32), .clear],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
-                                )
-                                .frame(height: height * 0.45)
-                                .padding(.horizontal, 2)
-                                .padding(.top, 1)
-                                .allowsHitTesting(false)
+                            LinearGradient(
+                                colors: [.white.opacity(0.32), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: height * 0.45)
+                            .allowsHitTesting(false)
                         }
+                        .clipShape(Capsule())
                         .frame(width: min(width, minFillWidth))
                         .shadow(
                             color: fillColor.opacity(isDragging ? 0.45 : 0.20),

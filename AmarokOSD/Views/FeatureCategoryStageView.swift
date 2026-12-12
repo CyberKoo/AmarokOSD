@@ -76,52 +76,72 @@ struct FeatureCategoryStageView: View {
         return Double(current) / Double(value.maximum)
     }
 
+    private var scrollResetKey: String {
+        "\(displays.selectedID ?? "")|\(catalog.selectedCategory.rawValue)|\(catalog.hasSearchQuery)"
+    }
+
     private var stageScrollView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                if let display = displays.selectedDisplay, !catalog.hasSearchQuery {
-                    DisplayHeaderCard(
-                        display: display,
-                        supportedFeatureCount: featureStates.isProbing ? nil : allVisibleFeatures.count,
-                        liveBrightness: liveRatio(forFeatureNamed: "brightness"),
-                        liveContrast: liveRatio(forFeatureNamed: "contrast")
-                    )
+        let pinnedDisplay = catalog.hasSearchQuery ? nil : displays.selectedDisplay
+
+        return VStack(spacing: 0) {
+            if let display = pinnedDisplay {
+                PinnedDisplayHeader(
+                    display: display,
+                    supportedFeatureCount: featureStates.isProbing ? nil : allVisibleFeatures.count,
+                    liveBrightness: liveRatio(forFeatureNamed: "brightness"),
+                    liveContrast: liveRatio(forFeatureNamed: "contrast")
+                )
+            }
+
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                        stageHeader
+                        stageSections
+                    }
+                    .frame(maxWidth: AppTheme.contentMaxWidth, alignment: .leading)
+                    .padding(.horizontal, AppTheme.pagePadding)
+                    .padding(.top, pinnedDisplay == nil ? 16 : 8)
+                    .padding(.bottom, showsFloatingBar ? 92 : 28)
+                    .frame(maxWidth: .infinity)
+                    .id("stage-top")
+                    .enclosingOverlayScrollIndicators()
                 }
+                .scrollContentBackground(.hidden)
+                .automaticTopScrollEdgeEffect()
+                .onChange(of: scrollResetKey) { _, _ in
+                    scrollProxy.scrollTo("stage-top", anchor: .top)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("feature-stage")
+    }
 
-                stageHeader
-
-                if visibleFeatures.isEmpty {
-                    ContentUnavailableView(
-                        "此分类没有可调整的功能",
-                        systemImage: catalog.selectedCategory.iconName,
-                        description: Text("可选择其他分类，或重新探测当前显示器")
-                    )
-                    .frame(maxWidth: .infinity, minHeight: 240)
-                    .accessibilityIdentifier("category-empty-state")
-                } else {
-                    ForEach(sections) { section in
-                        SettingsCard(title: section.title) {
-                            ForEach(Array(section.features.enumerated()), id: \.element.id) { index, feature in
-                                if index > 0 {
-                                    Divider()
-                                        .opacity(0.45)
-                                        .padding(.leading, 46)
-                                }
-                                featureRow(for: feature)
-                            }
+    @ViewBuilder
+    private var stageSections: some View {
+        if visibleFeatures.isEmpty {
+            ContentUnavailableView(
+                "此分类没有可调整的功能",
+                systemImage: catalog.selectedCategory.iconName,
+                description: Text("可选择其他分类，或重新探测当前显示器")
+            )
+            .frame(maxWidth: .infinity, minHeight: 240)
+            .accessibilityIdentifier("category-empty-state")
+        } else {
+            ForEach(sections) { section in
+                SettingsCard(title: section.title) {
+                    ForEach(Array(section.features.enumerated()), id: \.element.id) { index, feature in
+                        if index > 0 {
+                            Divider()
+                                .opacity(0.45)
+                                .padding(.leading, 46)
                         }
+                        featureRow(for: feature)
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.pagePadding)
-            .padding(.top, 18)
-            .padding(.bottom, showsFloatingBar ? 92 : 28)
-            .frame(maxWidth: AppTheme.contentMaxWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        .automaticTopScrollEdgeEffect()
-        .accessibilityIdentifier("feature-stage")
     }
 
     private var stageHeader: some View {
@@ -196,6 +216,28 @@ struct FeatureCategoryStageView: View {
             .padding(.bottom, 20)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+}
+
+private struct PinnedDisplayHeader: View {
+    let display: AgonDisplay
+    let supportedFeatureCount: Int?
+    let liveBrightness: Double?
+    let liveContrast: Double?
+
+    var body: some View {
+        DisplayHeaderCard(
+            display: display,
+            supportedFeatureCount: supportedFeatureCount,
+            liveBrightness: liveBrightness,
+            liveContrast: liveContrast
+        )
+        .frame(maxWidth: AppTheme.contentMaxWidth, alignment: .leading)
+        .padding(.horizontal, AppTheme.pagePadding)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity)
+        .zIndex(1)
     }
 }
 
