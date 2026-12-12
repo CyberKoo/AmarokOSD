@@ -6,14 +6,6 @@ extension AppModel {
     }
 
     func refreshDisplays() {
-        updateDisplays(probingFeatures: false)
-    }
-
-    func loadDisplays() {
-        updateDisplays(probingFeatures: true)
-    }
-
-    private func updateDisplays(probingFeatures: Bool) {
         guard let client, !displayStore.isRefreshing else { return }
         cancelOperations()
         displayStore.isRefreshing = true
@@ -28,20 +20,20 @@ extension AppModel {
                     displayStore.selectedID = result.first?.id
                 }
                 let selectionChanged = displayStore.selectedID != previousID
-                var restoredFromCache = false
+                var restoreResult: CacheRestoreResult = .miss
                 if selectionChanged {
                     draftStore.clearAll()
                     featureStore.reset()
-                    if let selectedID = displayStore.selectedID {
-                        restoredFromCache = featureStore.restoreCachedProbe(for: selectedID)
+                    if let selectedDisplay = displayStore.selectedDisplay {
+                        restoreResult = applyCachedFeatures(for: selectedDisplay)
                     }
+                } else if featureStore.states.isEmpty, let selectedDisplay = displayStore.selectedDisplay {
+                    restoreResult = applyCachedFeatures(for: selectedDisplay)
                 }
                 displayStore.hasRefreshed = true
                 displayStore.isRefreshing = false
-                let needsProbe = probingFeatures
-                    || (displayStore.selectedID != nil && ((selectionChanged && !restoredFromCache) || featureStore.states.isEmpty))
-                if needsProbe {
-                    probeAllFeatures()
+                if selectionChanged || featureStore.states.isEmpty || restoreResult == .persistedModel {
+                    loadFeaturesAfterCacheCheck(restoreResult)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -58,7 +50,19 @@ extension AppModel {
         cancelOperations()
         draftStore.clearAll()
         featureStore.reset()
-        if let id, featureStore.restoreCachedProbe(for: id) { return }
-        probeAllFeatures()
+        let restoreResult = displayStore.selectedDisplay.map(applyCachedFeatures(for:)) ?? .miss
+        loadFeaturesAfterCacheCheck(restoreResult)
+    }
+
+    private func loadFeaturesAfterCacheCheck(_ restoreResult: CacheRestoreResult) {
+        guard let selectedDisplay = displayStore.selectedDisplay else { return }
+        switch restoreResult {
+        case .miss:
+            probeAllFeatures()
+        case .persistedModel:
+            syncCachedValues(for: selectedDisplay)
+        case .sessionMemory:
+            break
+        }
     }
 }

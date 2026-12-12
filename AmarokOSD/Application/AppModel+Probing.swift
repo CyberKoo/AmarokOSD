@@ -6,9 +6,8 @@ extension AppModel {
               let displayID = displayStore.selectedID,
               !featureStore.isProbing,
               featureStore.writingFeature == nil else { return }
-        readTask?.cancel()
-        readTask = nil
-        featureStore.cancelRead()
+        cancelRead()
+        cancelValueSync()
         probeTask?.cancel()
         probeTask = nil
         let features = catalogStore.features
@@ -16,10 +15,10 @@ extension AppModel {
 
         probeTask = Task {
             for (index, feature) in features.enumerated() {
-                guard canContinue(displayID: displayID) else { return }
+                guard canContinueProbe(displayID: displayID) else { return }
                 do {
                     let result = try await client.probe(displayID: displayID, feature: feature.name)
-                    guard canContinue(displayID: displayID) else { return }
+                    guard canContinueProbe(displayID: displayID) else { return }
                     let state: AgonFeatureState = if result.isSupported, let value = result.value {
                         .ready(value)
                     } else {
@@ -27,11 +26,13 @@ extension AppModel {
                     }
                     featureStore.recordProbe(state, for: feature, completed: index + 1)
                 } catch {
-                    guard canContinue(displayID: displayID) else { return }
+                    guard canContinueProbe(displayID: displayID) else { return }
                     featureStore.recordProbe(featureState(for: error), for: feature, completed: index + 1)
                 }
             }
+            guard canContinueProbe(displayID: displayID) else { return }
             featureStore.finishProbe(for: displayID)
+            persistCompletedProbe(catalogFeatures: features)
             draftStore.reconcile(with: featureStore)
         }
     }
@@ -42,7 +43,7 @@ extension AppModel {
         featureStore.cancelProbe()
     }
 
-    private func canContinue(displayID: String) -> Bool {
+    private func canContinueProbe(displayID: String) -> Bool {
         !Task.isCancelled && displayStore.selectedID == displayID
     }
 }

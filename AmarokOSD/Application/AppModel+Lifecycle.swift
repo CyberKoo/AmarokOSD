@@ -9,14 +9,14 @@ extension AppModel {
             return
         }
         if client != nil {
-            loadDisplays()
+            refreshDisplays()
             return
         }
 
         Task {
             do {
                 client = try await makeClient()
-                loadDisplays()
+                refreshDisplays()
             } catch {
                 initializationError = Self.makeError(error)
                 show(error)

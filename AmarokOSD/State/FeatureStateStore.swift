@@ -89,6 +89,17 @@ final class FeatureStateStore {
         return true
     }
 
+    func restoreProbeStates(_ restoredStates: [String: AgonFeatureState], for displayID: String) {
+        states = restoredStates
+        probeCache[displayID] = restoredStates
+    }
+
+    func updateSyncedValue(_ value: AgonValue, for feature: AgonFeature, displayID: String) {
+        guard !isProbing, writingFeature == nil, readingFeature != feature.name else { return }
+        states[feature.name] = .ready(value)
+        updateCachedProbe(for: displayID, feature: feature.name)
+    }
+
     func reset() {
         states = [:]
     }

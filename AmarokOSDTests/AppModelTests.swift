@@ -28,7 +28,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [])
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         #expect(model.displayStore.displays.isEmpty)
         #expect(model.displayStore.selectedID == nil)
@@ -48,7 +48,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay])
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
         #expect(await controller.probeCallCount == 2)
@@ -66,7 +66,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay])
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
         #expect(await controller.probeCallCount == 2)
@@ -94,7 +94,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay], suspendsSet: true)
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
 
@@ -124,7 +124,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay])
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
 
@@ -147,7 +147,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay], suspendsSet: true)
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
         let probesBeforeWrite = await controller.probeCallCount
@@ -173,7 +173,7 @@ struct AppModelTests {
         let controller = StubAgonController(displays: [primaryDisplay])
         let model = makeModel(controller: controller)
 
-        model.loadDisplays()
+        model.refreshDisplays()
         await model.refreshTask?.value
         await model.probeTask?.value
 
@@ -190,11 +190,94 @@ struct AppModelTests {
         #expect(await controller.setCallCount == 2)
     }
 
-    private func makeModel(controller: StubAgonController) -> AppModel {
+    @Test
+    func coldLaunchRestoresPersistedModelCacheAndReadsOnlySupportedLiveValues() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AmarokOSD-AppModelCache-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cacheURL = directory.appendingPathComponent("display-probe-cache.json")
+
+        let gamma = TestFixtures.feature(name: "gamma", address: "0x32")
+        let unsupportedFeature = TestFixtures.feature(name: "sharpness", address: "0x87")
+        let catalog = [gamma, brightness, unsupportedFeature, contrast]
+
+        let firstController = StubAgonController(
+            displays: [primaryDisplay],
+            unsupportedFeatures: [unsupportedFeature.name]
+        )
+        let firstModel = makeModel(
+            controller: firstController,
+            features: catalog,
+            probeCache: DisplayProbeCache(fileURL: cacheURL)
+        )
+
+        firstModel.refreshDisplays()
+        await firstModel.refreshTask?.value
+        await firstModel.probeTask?.value
+        #expect(await firstController.probeCallCount == 4)
+
+        firstModel.set(60, for: brightness, confirmed: false)
+        await firstModel.writeTask?.value
+
+        let sameModelNextLaunch = AgonDisplay(
+            id: "reconnected-port",
+            name: primaryDisplay.name,
+            location: "IOService:/test/other-port",
+            vendorID: primaryDisplay.vendorID,
+            modelID: primaryDisplay.modelID,
+            serialNumber: 999
+        )
+        let secondController = StubAgonController(
+            displays: [sameModelNextLaunch],
+            values: [
+                brightness.name: TestFixtures.value(current: 85),
+                contrast.name: TestFixtures.value(current: 55),
+                gamma.name: TestFixtures.value(current: 2)
+            ],
+            unsupportedFeatures: [unsupportedFeature.name]
+        )
+        let secondModel = makeModel(
+            controller: secondController,
+            features: catalog,
+            probeCache: DisplayProbeCache(fileURL: cacheURL)
+        )
+
+        secondModel.refreshDisplays()
+        await secondModel.refreshTask?.value
+        #expect(await secondController.probeCallCount == 0)
+        #expect(!secondModel.featureStore.isProbing)
+        #expect(secondModel.featureStore.state(for: unsupportedFeature) == .unsupported)
+
+        await secondModel.valueSyncTask?.value
+        #expect(await secondController.probeCallCount == 0)
+        // Active category (.picture: brightness, contrast) is read before other categories (.gaming: gamma);
+        // unsupported features are skipped completely.
+        #expect(await secondController.readFeatures == [brightness.name, contrast.name, gamma.name])
+        #expect(secondModel.featureStore.state(for: brightness) == .ready(TestFixtures.value(current: 85)))
+        #expect(secondModel.featureStore.state(for: contrast) == .ready(TestFixtures.value(current: 55)))
+        #expect(secondModel.featureStore.state(for: gamma) == .ready(TestFixtures.value(current: 2)))
+
+        // Refreshed values are persisted back to disk.
+        let persisted = DisplayProbeCache(fileURL: cacheURL)
+            .load(for: sameModelNextLaunch, catalogFeatures: catalog)
+        #expect(persisted?[brightness.name] == .ready(TestFixtures.value(current: 85)))
+
+        secondModel.probeAllFeatures()
+        await secondModel.probeTask?.value
+        #expect(await secondController.probeCallCount == 4)
+    }
+
+    private func makeModel(
+        controller: StubAgonController,
+        features: [AgonFeature]? = nil,
+        probeCache: DisplayProbeCache? = nil
+    ) -> AppModel {
         AppModel(
             client: controller,
-            features: [brightness, contrast],
+            features: features ?? [brightness, contrast],
             initializationError: nil,
+            probeCache: probeCache,
             makeClient: { controller }
         )
     }
@@ -202,10 +285,8 @@ struct AppModelTests {
 
 private actor StubAgonController: AgonControlling {
     private var displays: [AgonDisplay]
-    private var values: [String: AgonValue] = [
-        "brightness": TestFixtures.value(current: 25),
-        "contrast": TestFixtures.value(current: 50)
-    ]
+    private var values: [String: AgonValue]
+    private var unsupportedFeatures: Set<String>
     private var suspendsSet: Bool
     private var suspendsProbe = false
     private var setStartedContinuation: CheckedContinuation<Void, Never>?
@@ -217,10 +298,21 @@ private actor StubAgonController: AgonControlling {
 
     private(set) var probeCallCount = 0
     private(set) var readCallCount = 0
+    private(set) var readFeatures: [String] = []
     private(set) var setCallCount = 0
 
-    init(displays: [AgonDisplay], suspendsSet: Bool = false) {
+    init(
+        displays: [AgonDisplay],
+        values: [String: AgonValue] = [
+            "brightness": TestFixtures.value(current: 25),
+            "contrast": TestFixtures.value(current: 50)
+        ],
+        unsupportedFeatures: Set<String> = [],
+        suspendsSet: Bool = false
+    ) {
         self.displays = displays
+        self.values = values
+        self.unsupportedFeatures = unsupportedFeatures
         self.suspendsSet = suspendsSet
     }
 
@@ -270,6 +362,7 @@ private actor StubAgonController: AgonControlling {
 
     func read(displayID: String, feature: String) async throws -> AgonValue {
         readCallCount += 1
+        readFeatures.append(feature)
         return values[feature] ?? TestFixtures.value()
     }
 
@@ -297,6 +390,9 @@ private actor StubAgonController: AgonControlling {
             await withCheckedContinuation { continuation in
                 probeResumeContinuation = continuation
             }
+        }
+        if unsupportedFeatures.contains(feature) {
+            return AgonProbe(isSupported: false, value: nil)
         }
         return AgonProbe(isSupported: true, value: values[feature] ?? TestFixtures.value())
     }

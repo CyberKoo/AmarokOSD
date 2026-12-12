@@ -5,6 +5,7 @@ extension AppModel {
         refreshTask?.cancel()
         refreshTask = nil
         cancelRead()
+        cancelValueSync()
         probeTask?.cancel()
         probeTask = nil
         writeTask?.cancel()
@@ -16,5 +17,10 @@ extension AppModel {
         readTask?.cancel()
         readTask = nil
         featureStore.cancelRead()
+    }
+
+    func cancelValueSync() {
+        valueSyncTask?.cancel()
+        valueSyncTask = nil
     }
 }

@@ -34,6 +34,7 @@ extension AppModel {
         }
 
         cancelRead()
+        cancelValueSync()
         cancelProbe()
 
         writeTask = Task {
@@ -48,6 +49,7 @@ extension AppModel {
                     )
                     guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                     featureStore.finishWrite(readback, for: change.feature, displayID: displayID)
+                    persistFeatureValue(readback, for: change.feature)
                     draftStore.clearDraft(for: change.feature.name)
                 } catch {
                     guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
@@ -79,12 +81,14 @@ extension AppModel {
 
         guard featureStore.beginWrite(for: feature) else { return }
         cancelRead()
+        cancelValueSync()
         cancelProbe()
         writeTask = Task {
             do {
                 let readback = try await client.set(displayID: displayID, feature: feature.name, value: value)
                 guard !Task.isCancelled, displayStore.selectedID == displayID else { return }
                 featureStore.finishWrite(readback, for: feature, displayID: displayID)
+                persistFeatureValue(readback, for: feature)
                 draftStore.clearDraft(for: feature.name)
             } catch {
                 guard !Task.isCancelled, displayStore.selectedID == displayID else { return }

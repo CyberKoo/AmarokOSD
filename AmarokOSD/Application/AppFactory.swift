@@ -22,6 +22,7 @@ enum AppFactory {
             client: nil,
             features: features,
             initializationError: initializationError,
+            probeCache: DisplayProbeCache.makeDefault(),
             makeClient: { try await AgonClient.create() }
         )
     }
