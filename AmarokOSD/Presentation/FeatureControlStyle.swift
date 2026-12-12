@@ -3,9 +3,9 @@ import Foundation
 enum FeatureControlStyle: Equatable {
     case toggle
     case slider(maximum: UInt16)
-    case segmented([AgonNamedValue], sourceNote: String?)
-    case optionGrid([AgonNamedValue], sourceNote: String?)
-    case menu([AgonNamedValue], sourceNote: String?)
+    case segmented([AgonNamedValue])
+    case optionGrid([AgonNamedValue])
+    case menu([AgonNamedValue])
     case empty(message: String)
 }
 
@@ -18,31 +18,26 @@ extension AgonFeature {
             case .continuous: .slider(maximum: maximum)
             }
         case .capabilityList(let values):
-            Self.namedControlStyle(values: values, emptyMessage: "设备未报告可选值", sourceNote: nil)
+            Self.namedControlStyle(values: values, emptyMessage: "显示器未返回可选值")
         case .maximum(let values):
-            Self.namedControlStyle(values: values, emptyMessage: "设备最大值没有匹配的命名值", sourceNote: nil)
+            Self.namedControlStyle(values: values, emptyMessage: "未找到匹配的预设选项")
         case .staticNamed(let values):
-            Self.namedControlStyle(
-                values: values,
-                emptyMessage: "没有可用的静态命名值",
-                sourceNote: "候选值来自内置名称表，未经设备列表确认。"
-            )
+            Self.namedControlStyle(values: values, emptyMessage: "无可用选项")
         }
     }
 
     private static func namedControlStyle(
         values: [AgonNamedValue],
-        emptyMessage: String,
-        sourceNote: String?
+        emptyMessage: String
     ) -> FeatureControlStyle {
         guard !values.isEmpty else { return .empty(message: emptyMessage) }
         let maxLabelLength = values.map(\.label.count).max() ?? 0
         if values.count <= 4 && maxLabelLength <= 8 {
-            return .segmented(values, sourceNote: sourceNote)
+            return .segmented(values)
         }
         if values.count <= 8 {
-            return .optionGrid(values, sourceNote: sourceNote)
+            return .optionGrid(values)
         }
-        return .menu(values, sourceNote: sourceNote)
+        return .menu(values)
     }
 }

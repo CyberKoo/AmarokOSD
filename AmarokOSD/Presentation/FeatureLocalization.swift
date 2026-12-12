@@ -20,7 +20,7 @@ enum FeatureLocalization {
         "hue-cyan": "青色色相", "hue-blue": "蓝色色相", "hue-magenta": "品红色相",
         "color-gamut": "色域", "local-dimming": "局部调光", "shadow-boost": "Shadow Boost",
         "sharp-shooter-size": "狙击镜尺寸", "pixel-orbiting": "像素偏移",
-        "screen-saver": "屏保", "multi-logo-protection": "多徽标保护",
+        "screen-saver": "屏幕保护", "multi-logo-protection": "多徽标保护",
         "boundary-dimmer": "边界变暗", "taskbar-dimmer": "任务栏变暗",
         "adaptive-sync": "Adaptive Sync", "auto-warning": "自动警告", "lea": "LEA",
         "thermal-protection": "热保护", "auto-pixel-refresh": "自动像素刷新",

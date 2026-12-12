@@ -20,7 +20,7 @@ struct AboutView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("专为 AOC/AGON 显示器设计，通过 DDC/CI 读取和调整画面、色彩与功能设置。")
+            Text("通过 DDC/CI 调节 AOC / AGON 显示器的画面、色彩与硬件设置。")
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 

@@ -83,13 +83,13 @@ struct FeatureDraftStoreTests {
                 AgonNamedValue(name: "rts", value: 2)
             ]
         )
-        if case .segmented(let values, _) = shortEnum.controlStyle(for: TestFixtures.value()) {
+        if case .segmented(let values) = shortEnum.controlStyle(for: TestFixtures.value()) {
             #expect(values.count == 3)
         } else {
             Issue.record("Expected segmented control for 3 short named values")
         }
 
-        if case .optionGrid(let values, _) = gamma.controlStyle(for: TestFixtures.value()) {
+        if case .optionGrid(let values) = gamma.controlStyle(for: TestFixtures.value()) {
             #expect(values.count == 5)
         } else {
             Issue.record("Expected option grid for 5 named values")
@@ -99,7 +99,7 @@ struct FeatureDraftStoreTests {
             name: "display-scaling",
             namedValues: (0..<10).map { AgonNamedValue(name: "mode-\($0)", value: UInt16($0)) }
         )
-        if case .menu(let values, _) = longEnum.controlStyle(for: TestFixtures.value()) {
+        if case .menu(let values) = longEnum.controlStyle(for: TestFixtures.value()) {
             #expect(values.count == 10)
         } else {
             Issue.record("Expected menu picker for 10 named values")

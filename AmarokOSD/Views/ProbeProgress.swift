@@ -7,7 +7,7 @@ struct ProbeProgress: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack {
-                Text("正在探测功能")
+                Text("正在检测功能")
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text("\(store.completedProbes) / \(total)")

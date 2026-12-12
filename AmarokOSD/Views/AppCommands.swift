@@ -17,9 +17,9 @@ struct AppCommands: Commands {
                 .disabled(displays.isRefreshing)
 
             if featureStates.isProbing {
-                Button("取消探测", action: model.cancelProbe)
+                Button("停止检测", action: model.cancelProbe)
             } else {
-                Button("探测全部", action: model.probeAllFeatures)
+                Button("重新检测", action: model.probeAllFeatures)
                     .disabled(
                         displays.selectedDisplay == nil
                             || displays.isRefreshing

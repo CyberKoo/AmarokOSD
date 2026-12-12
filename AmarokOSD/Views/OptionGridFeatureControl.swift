@@ -27,7 +27,7 @@ struct OptionGridFeatureControl: View {
                 OptionChip(
                     title: isRawFallback ? "值 \(named.value)" : named.label,
                     iconName: iconName(for: named.name),
-                    helpText: isRawFallback ? "设备能力值 \(named.value)" : "\(named.label)（值 \(named.value)）",
+                    helpText: isRawFallback ? "值 \(named.value)" : "\(named.label)（\(named.value)）",
                     accessibilityValueText: "值 \(named.value)",
                     isSelected: selection == named.value,
                     action: { selection = named.value }

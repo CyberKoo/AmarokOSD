@@ -78,7 +78,7 @@ struct FeatureControlRow: View {
                 ToggleFeatureControl(feature: feature, value: binding, isDisabled: isDisabled)
                 readActionButton
             }
-        case .menu(let values, let sourceNote):
+        case .menu(let values):
             HStack(spacing: 12) {
                 titleLabel
                 Spacer(minLength: 12)
@@ -90,7 +90,7 @@ struct FeatureControlRow: View {
                 )
                 readActionButton
             }
-            metadataNotes(values: values, current: value.current, sourceNote: sourceNote)
+            unmatchedValueNote(values: values, current: value.current)
         case .slider(let maximum):
             HStack(spacing: 12) {
                 titleLabel
@@ -115,7 +115,7 @@ struct FeatureControlRow: View {
                 value: binding,
                 isDisabled: isDisabled
             )
-        case .segmented(let values, let sourceNote):
+        case .segmented(let values):
             HStack(spacing: 12) {
                 titleLabel
                 Spacer(minLength: 12)
@@ -127,8 +127,8 @@ struct FeatureControlRow: View {
                 selection: binding,
                 isDisabled: isDisabled
             )
-            metadataNotes(values: values, current: value.current, sourceNote: sourceNote)
-        case .optionGrid(let values, let sourceNote):
+            unmatchedValueNote(values: values, current: value.current)
+        case .optionGrid(let values):
             HStack(spacing: 12) {
                 titleLabel
                 Spacer(minLength: 12)
@@ -142,7 +142,7 @@ struct FeatureControlRow: View {
                 selection: binding,
                 isDisabled: isDisabled
             )
-            metadataNotes(values: values, current: value.current, sourceNote: sourceNote)
+            unmatchedValueNote(values: values, current: value.current)
         case .empty(let message):
             HStack(spacing: 12) {
                 titleLabel
@@ -209,7 +209,7 @@ struct FeatureControlRow: View {
                         Image(systemName: "exclamationmark.shield")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                            .help("修改此设置可能中断画面或启动面板维护，应用前会再次确认")
+                            .help("修改此项可能中断画面或启动面板维护")
                     }
                 }
                 Text("DDC \(feature.address)")
@@ -251,14 +251,9 @@ struct FeatureControlRow: View {
     }
 
     @ViewBuilder
-    private func metadataNotes(values: [AgonNamedValue], current: UInt16, sourceNote: String?) -> some View {
-        if let sourceNote {
-            Label(sourceNote, systemImage: "info.circle")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+    private func unmatchedValueNote(values: [AgonNamedValue], current: UInt16) -> some View {
         if !values.isEmpty && !values.contains(where: { $0.value == current }) {
-            Label("当前值 \(current) 不在已知命名值中，可重新读取确认。", systemImage: "info.circle")
+            Label("当前值（\(current)）未匹配到预设名称。", systemImage: "info.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -19,7 +19,7 @@ final class AgonClient: AgonControlling, @unchecked Sendable {
 
     private init() throws {
         guard agon_abi_version() == UInt32(AGON_ABI_VERSION) else {
-            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "FFI ABI 版本不兼容")
+            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "底层组件版本不兼容")
         }
 
         var session: OpaquePointer?
@@ -27,7 +27,7 @@ final class AgonClient: AgonControlling, @unchecked Sendable {
         let status = agon_session_create(&session, &error)
         try AgonFFI.check(status, error: error)
         guard let session else {
-            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "FFI 未返回会话")
+            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "无法创建显示器通信会话")
         }
         self.session = AgonSessionHandle(pointer: session)
     }

@@ -6,7 +6,7 @@ extension AgonClient {
             var info = agon_feature_info_t()
             let status = agon_feature_get(index, &info)
             guard status == UInt32(AGON_OK) else {
-                throw AgonError(status: status, message: "无法读取功能元数据")
+                throw AgonError(status: status, message: "无法读取功能定义")
             }
             return AgonFeature(
                 name: AgonFFI.string(from: info.name),
@@ -48,7 +48,7 @@ extension AgonClient {
             var value = agon_named_value_t()
             let status = agon_named_value_list_get(list, valueIndex, &value)
             guard status == UInt32(AGON_OK) else {
-                throw AgonError(status: status, message: "无法读取动态命名值元数据")
+                throw AgonError(status: status, message: "无法读取选项名称")
             }
             return AgonNamedValue(name: AgonFFI.string(from: value.name), value: value.value)
         }
@@ -77,7 +77,7 @@ extension AgonClient {
             var value: UInt8 = 0
             let status = agon_capability_list_get(list, index, &value)
             guard status == UInt32(AGON_OK) else {
-                throw AgonError(status: status, message: "无法读取设备能力列表")
+                throw AgonError(status: status, message: "无法读取显示器支持的功能列表")
             }
             return value
         }
@@ -87,10 +87,10 @@ extension AgonClient {
         var rawPath = UInt32(AGON_SUPPORT_PATH_NOT_APPLICABLE)
         let status = agon_feature_support_path(index, &rawPath)
         guard status == UInt32(AGON_OK) else {
-            throw AgonError(status: status, message: "无法读取支持值策略")
+            throw AgonError(status: status, message: "无法读取选项策略")
         }
         guard let path = AgonSupportPath(rawValue: rawPath) else {
-            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "未知支持值策略：\(rawPath)")
+            throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "未知的选项策略：\(rawPath)")
         }
         return path
     }
@@ -103,7 +103,7 @@ extension AgonClient {
             var info = agon_feature_info_t()
             let status = agon_feature_get(index, &info)
             guard status == UInt32(AGON_OK) else {
-                return .failure(AgonError(status: status, message: "无法读取功能元数据"))
+                return .failure(AgonError(status: status, message: "无法读取功能定义"))
             }
             indices[AgonFFI.string(from: info.name)] = index
         }

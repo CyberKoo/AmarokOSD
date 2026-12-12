@@ -37,7 +37,7 @@ struct DisplayConnectionView: View {
                         Divider().opacity(0.45).padding(.leading, 42)
                         checklistRow(icon: "slider.horizontal.3", text: "已在显示器 OSD 菜单中开启 DDC/CI")
                         Divider().opacity(0.45).padding(.leading, 42)
-                        checklistRow(icon: "cable.connector", text: "尽量直接连接 Mac，避免转接器或扩展坞阻断信号")
+                        checklistRow(icon: "cable.connector", text: "直接连接 Mac，部分转接器或扩展坞会阻断 DDC/CI 信号")
                     }
                     .frame(maxWidth: 420)
 

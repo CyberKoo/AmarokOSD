@@ -8,7 +8,7 @@ extension AgonClient {
             let status = agon_session_refresh(self.session.pointer, &list, &error)
             try AgonFFI.check(status, error: error)
             guard let list else {
-                throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "FFI 未返回显示器列表")
+                throw AgonError(status: UInt32(AGON_INTERNAL_ERROR), message: "未获取到显示器列表")
             }
             defer { agon_display_list_destroy(list) }
             return try Self.displays(from: list)

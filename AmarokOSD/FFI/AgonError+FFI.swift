@@ -17,7 +17,7 @@ extension AgonError {
         }
         self.init(
             kind: kind,
-            message: kind == .unknown ? "\(message)（FFI 状态 \(status)）" : message
+            message: kind == .unknown ? "\(message)（错误码 \(status)）" : message
         )
     }
 }

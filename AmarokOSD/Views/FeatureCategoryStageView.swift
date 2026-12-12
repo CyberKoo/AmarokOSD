@@ -50,7 +50,7 @@ struct FeatureCategoryStageView: View {
                     ContentUnavailableView(
                         "没有支持的功能",
                         systemImage: "display",
-                        description: Text("当前显示器没有可调整的功能")
+                        description: Text("当前显示器没有可调节的设置")
                     )
                 }
                 .accessibilityIdentifier("no-supported-features-state")
@@ -122,9 +122,9 @@ struct FeatureCategoryStageView: View {
     private var stageSections: some View {
         if visibleFeatures.isEmpty {
             ContentUnavailableView(
-                "此分类没有可调整的功能",
+                "此分类下没有可调节的设置",
                 systemImage: catalog.selectedCategory.iconName,
-                description: Text("可选择其他分类，或重新探测当前显示器")
+                description: Text("可选择其他分类，或重新检测当前显示器")
             )
             .frame(maxWidth: .infinity, minHeight: 240)
             .accessibilityIdentifier("category-empty-state")
@@ -156,7 +156,7 @@ struct FeatureCategoryStageView: View {
             }
             Text(
                 catalog.hasSearchQuery
-                    ? "匹配“\(catalog.searchText.trimmingCharacters(in: .whitespacesAndNewlines))”的可用设置"
+                    ? "与“\(catalog.searchText.trimmingCharacters(in: .whitespacesAndNewlines))”匹配的设置"
                     : catalog.selectedCategory.subtitle
             )
             .font(.callout)

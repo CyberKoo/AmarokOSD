@@ -5,7 +5,7 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
     func testInitialProbeUsesSingleProgressPresentation() {
         launchApp(scenario: "-SimulatedSlowProbing", waitsForMainPage: false)
 
-        XCTAssertTrue(app.staticTexts["正在探测功能"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["正在检测功能"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["正在与显示器通信…"].exists)
         XCTAssertFalse(app.staticTexts["选择一项功能"].exists)
         saveScreenshot(of: app, named: "state-initial-probe")
@@ -59,7 +59,7 @@ final class StatePagesUITests: AmarokOSDStateUITestCase {
         launchApp(scenario: "-SimulatedCancellableProbing", waitsForMainPage: false)
         XCTAssertTrue(app.buttons["probe-cancel"].waitForExistence(timeout: 10))
 
-        clickMenuItem(named: "取消探测", inMenu: "显示", in: app)
+        clickMenuItem(named: "停止检测", inMenu: "显示", in: app)
 
         XCTAssertTrue(app.buttons["probe-all"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["probe-cancel"].exists)

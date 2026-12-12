@@ -9,7 +9,7 @@ enum AgonFFI {
         guard status == UInt32(AGON_OK) else {
             let message = error.flatMap { agon_error_message($0) }.map {
                 String(cString: $0)
-            } ?? "FFI 返回状态 \(status)"
+            } ?? "操作失败（错误码 \(status)）"
             throw AgonError(status: status, message: message)
         }
     }

@@ -27,8 +27,8 @@ extension AppModel {
 
         if pending.contains(where: { $0.feature.requiresWriteConfirmation }) && !confirmed {
             alertStore.alert = AgonAlert(
-                title: "需要确认修改",
-                message: "待应用的设置中包含可能中断画面或启动面板维护的项目，请确认后再继续。"
+                title: "确认更改",
+                message: "待应用的更改包含可能中断画面或启动面板维护的设置。"
             )
             return
         }
@@ -65,8 +65,8 @@ extension AppModel {
         guard let client, let displayID = displayStore.selectedID else { return }
         guard !feature.requiresWriteConfirmation || confirmed else {
             alertStore.alert = AgonAlert(
-                title: "需要确认修改",
-                message: "此操作可能中断当前画面或启动面板维护流程，请确认后再继续。"
+                title: "确认更改",
+                message: "修改此项可能中断画面或启动面板维护。"
             )
             return
         }
@@ -74,7 +74,7 @@ extension AppModel {
             if let maximum = feature.numericMaximum(for: current), value > maximum {
                 alertStore.alert = AgonAlert(title: "数值超出范围", message: "最大值为 \(maximum)。")
             } else {
-                alertStore.alert = AgonAlert(title: "数值无效", message: "该值不在当前显示器的可选值中。")
+                alertStore.alert = AgonAlert(title: "数值无效", message: "该数值不在当前显示器支持的选项范围内。")
             }
             return
         }

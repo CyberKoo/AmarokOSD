@@ -41,7 +41,7 @@ final class WorkspaceNavigationUITests: AmarokOSDStateUITestCase {
 
     func testSlowProbeKeepsCategoriesAndSelectionStable() {
         launchApp(scenario: "-SimulatedSlowProbing", waitsForMainPage: false)
-        XCTAssertTrue(app.staticTexts["正在探测功能"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["正在检测功能"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["正在与显示器通信…"].exists)
         revealSidebarIfNeeded(in: app)
 

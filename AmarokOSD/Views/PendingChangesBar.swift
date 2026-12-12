@@ -18,13 +18,13 @@ struct PendingChangesBar: View {
         FloatingGlassBar {
             barContent
         }
-        .alert("确认应用以下高风险设置？", isPresented: $showWriteConfirmation) {
+        .alert("确认应用以下设置？", isPresented: $showWriteConfirmation) {
             Button("取消", role: .cancel) {}
-            Button("继续应用") {
+            Button("应用") {
                 onApply(true)
             }
         } message: {
-            Text("包含 \(riskyTitles.joined(separator: "、"))，此操作可能中断当前画面或启动面板维护流程，请确认显示器当前状态。")
+            Text("修改 \(riskyTitles.joined(separator: "、")) 可能导致画面短暂中断或启动面板维护。")
         }
     }
 
@@ -44,7 +44,7 @@ struct PendingChangesBar: View {
             if isWriting {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在应用并验证设置…")
+                Text("正在应用设置…")
                     .font(.callout.weight(.medium))
             } else {
                 HStack(spacing: 7) {
@@ -60,14 +60,14 @@ struct PendingChangesBar: View {
                 Button("重置", systemImage: "arrow.uturn.backward", action: onReset)
                     .liquidGlassButtonStyle()
                     .controlSize(.regular)
-                    .help("放弃全部未应用的更改")
+                    .help("还原未应用的更改")
                     .accessibilityIdentifier("feature-reset")
 
                 Button("应用设置", systemImage: "checkmark", action: requestApply)
                     .liquidGlassButtonStyle(prominent: true)
                     .controlSize(.regular)
                     .keyboardShortcut(.return, modifiers: .command)
-                    .help("将修改写入显示器并验证回读（⌘↩）")
+                    .help("将更改应用到显示器（⌘↩）")
                     .accessibilityIdentifier("feature-apply")
             }
         }
