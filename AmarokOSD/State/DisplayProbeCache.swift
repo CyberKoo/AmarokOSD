@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 final class DisplayProbeCache {
-    private static let currentSchemaVersion = 1
+    private static let currentSchemaVersion = 2
 
     private let fileURL: URL
     private let fileManager: FileManager
@@ -33,8 +33,8 @@ final class DisplayProbeCache {
         guard let entry = document.models[Self.modelCacheKey(for: display)] else {
             return nil
         }
-        let expectedFeatures = Set(catalogFeatures.map(\.name))
-        guard Set(entry.catalogFeatures) == expectedFeatures else {
+        let expectedCatalog = Self.catalogSignature(for: catalogFeatures)
+        guard entry.catalogFeatures == expectedCatalog else {
             return nil
         }
 
@@ -68,7 +68,7 @@ final class DisplayProbeCache {
         }
 
         document.models[Self.modelCacheKey(for: display)] = CachedModelProbe(
-            catalogFeatures: catalogFeatures.map(\.name).sorted(),
+            catalogFeatures: Self.catalogSignature(for: catalogFeatures),
             features: cachedFeatures,
             updatedAt: Date()
         )
@@ -113,6 +113,17 @@ final class DisplayProbeCache {
         } catch {
             // Cache persistence is best-effort; probing remains authoritative on failure.
         }
+    }
+
+    private static func catalogSignature(for features: [AgonFeature]) -> [String] {
+        features
+            .map { feature in
+                let values = feature.namedValues
+                    .map { "\($0.name)=\($0.value)" }
+                    .joined(separator: ",")
+                return "\(feature.name)|\(feature.supportPath.rawValue)|\(values)"
+            }
+            .sorted()
     }
 
     private static func isReady(_ state: AgonFeatureState) -> Bool {

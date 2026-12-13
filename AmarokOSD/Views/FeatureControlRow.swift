@@ -90,7 +90,7 @@ struct FeatureControlRow: View {
                 )
                 readActionButton
             }
-            unmatchedValueNote(values: values, current: value.current)
+            unmatchedValueNote(values: values, value: value)
         case .slider(let maximum):
             HStack(spacing: 12) {
                 titleLabel
@@ -127,7 +127,7 @@ struct FeatureControlRow: View {
                 selection: binding,
                 isDisabled: isDisabled
             )
-            unmatchedValueNote(values: values, current: value.current)
+            unmatchedValueNote(values: values, value: value)
         case .optionGrid(let values):
             HStack(spacing: 12) {
                 titleLabel
@@ -142,7 +142,7 @@ struct FeatureControlRow: View {
                 selection: binding,
                 isDisabled: isDisabled
             )
-            unmatchedValueNote(values: values, current: value.current)
+            unmatchedValueNote(values: values, value: value)
         case .empty(let message):
             HStack(spacing: 12) {
                 titleLabel
@@ -251,9 +251,9 @@ struct FeatureControlRow: View {
     }
 
     @ViewBuilder
-    private func unmatchedValueNote(values: [AgonNamedValue], current: UInt16) -> some View {
-        if !values.isEmpty && !values.contains(where: { $0.value == current }) {
-            Label("当前值（\(current)）未匹配到预设名称。", systemImage: "info.circle")
+    private func unmatchedValueNote(values: [AgonNamedValue], value: AgonValue) -> some View {
+        if let message = value.unmatchedValueMessage(for: feature, availableValues: values) {
+            Label(message, systemImage: "info.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -19,6 +19,9 @@ extension AgonFeature {
         case .maximum:
             return value.namedValues
         case .notApplicable:
+            if name == "dial-point" && value.maximum == 0 {
+                return []
+            }
             return namedValues
         }
     }

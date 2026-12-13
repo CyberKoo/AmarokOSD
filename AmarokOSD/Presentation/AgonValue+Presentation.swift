@@ -16,4 +16,19 @@ extension AgonValue {
         }
         return "\(current)"
     }
+
+    func unmatchedValueMessage(
+        for feature: AgonFeature,
+        availableValues: [AgonNamedValue]
+    ) -> String? {
+        guard !availableValues.isEmpty,
+              !availableValues.contains(where: { $0.value == current }) else {
+            return nil
+        }
+        let metadataNamedValues = namedValues.isEmpty ? feature.namedValues : namedValues
+        if let named = metadataNamedValues.first(where: { $0.value == current }) {
+            return "当前值：\(named.label)（\(current)），未在显示器上报的可选列表中。"
+        }
+        return "当前值（\(current)）未在显示器上报的可选列表中。"
+    }
 }

@@ -116,6 +116,59 @@ struct AgonFeatureTests {
     }
 
     @Test
+    func dialPointIsDisabledWhenMaximumIsZero() {
+        let switchValues = [
+            AgonNamedValue(name: "off", value: 0),
+            AgonNamedValue(name: "on", value: 1)
+        ]
+        let dialPoint = TestFixtures.feature(name: "dial-point", namedValues: switchValues)
+
+        let disabledValue = TestFixtures.value(current: 0, maximum: 0)
+        #expect(dialPoint.availableNamedValues(for: disabledValue) == [])
+        #expect(!dialPoint.hasAdjustableValues(for: disabledValue))
+        #expect(!dialPoint.canWrite(1, for: disabledValue))
+
+        let enabledValue = TestFixtures.value(current: 0, maximum: 2)
+        #expect(dialPoint.availableNamedValues(for: enabledValue) == switchValues)
+        #expect(dialPoint.hasAdjustableValues(for: enabledValue))
+        #expect(dialPoint.canWrite(1, for: enabledValue))
+    }
+
+    @Test
+    func unmatchedValueMessageIncludesKnownPresetNameWhenAvailable() {
+        let inputSource = TestFixtures.feature(
+            name: "input-source",
+            namedValues: [
+                AgonNamedValue(name: "dp1", value: 15),
+                AgonNamedValue(name: "dp2", value: 16),
+                AgonNamedValue(name: "hdmi1", value: 17),
+                AgonNamedValue(name: "usb-c1", value: 21)
+            ],
+            supportPath: .capabilityList
+        )
+        let availableValues = [
+            AgonNamedValue(name: "dp1", value: 15),
+            AgonNamedValue(name: "hdmi1", value: 17),
+            AgonNamedValue(name: "usb-c1", value: 21)
+        ]
+
+        let matched = TestFixtures.value(current: 21, capabilities: [15, 17, 21])
+        #expect(matched.unmatchedValueMessage(for: inputSource, availableValues: availableValues) == nil)
+
+        let knownOutsideList = TestFixtures.value(current: 16, capabilities: [15, 17, 21])
+        #expect(
+            knownOutsideList.unmatchedValueMessage(for: inputSource, availableValues: availableValues)
+                == "当前值：DP 2（16），未在显示器上报的可选列表中。"
+        )
+
+        let unknownOutsideList = TestFixtures.value(current: 99, capabilities: [15, 17, 21])
+        #expect(
+            unknownOutsideList.unmatchedValueMessage(for: inputSource, availableValues: availableValues)
+                == "当前值（99）未在显示器上报的可选列表中。"
+        )
+    }
+
+    @Test
     func writeConfirmationIsLimitedToRiskyFeatures() {
         #expect(TestFixtures.feature(name: "input-source").requiresWriteConfirmation)
         #expect(TestFixtures.feature(name: "pixel-orbiting").requiresWriteConfirmation)

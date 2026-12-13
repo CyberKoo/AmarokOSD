@@ -85,6 +85,35 @@ struct DisplayProbeCacheTests {
     }
 
     @Test
+    func catalogMetadataChangeInvalidatesCachedModel() throws {
+        let (directory, fileURL) = try makeTempCacheLocation()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let oldEcoMode = TestFixtures.feature(
+            name: "eco-mode",
+            address: "f8:e1:11",
+            namedValues: [AgonNamedValue(name: "standard", value: 0)],
+            supportPath: .notApplicable
+        )
+        let newEcoMode = TestFixtures.feature(
+            name: "eco-mode",
+            address: "f8:e1:11",
+            namedValues: [AgonNamedValue(name: "standard", value: 0)],
+            supportPath: .maximum
+        )
+
+        let writer = DisplayProbeCache(fileURL: fileURL)
+        writer.save(
+            states: [oldEcoMode.name: .ready(TestFixtures.value(current: 0, maximum: 6))],
+            for: displayA,
+            catalogFeatures: [oldEcoMode]
+        )
+
+        let reader = DisplayProbeCache(fileURL: fileURL)
+        #expect(reader.load(for: displayA, catalogFeatures: [newEcoMode]) == nil)
+    }
+
+    @Test
     func doesNotPersistIncompleteOrAllFailedProbes() throws {
         let (directory, fileURL) = try makeTempCacheLocation()
         defer { try? FileManager.default.removeItem(at: directory) }
