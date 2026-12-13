@@ -195,6 +195,28 @@ struct FeatureCatalogStoreTests {
         #expect(store.visibleFeatureCount(in: .panelCare, using: states) == 0)
     }
 
+    @Test
+    func catalogIncludesSupportedActionsInCategoriesCountsAndSearch() {
+        let pixelRefresh = AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 1)
+        let store = FeatureCatalogStore(features: [brightness], actions: [pixelRefresh])
+        let featureStates = readyStates(for: [brightness])
+        let actionStates = ActionStateStore()
+        actionStates.recordSupport(true, for: pixelRefresh)
+
+        #expect(store.populatedCategories == [.picture, .panelCare])
+        #expect(store.visibleItemCount(in: .picture, using: featureStates, actions: actionStates) == 1)
+        #expect(store.visibleItemCount(in: .panelCare, using: featureStates, actions: actionStates) == 1)
+
+        store.selectCategory(.panelCare, using: featureStates)
+        #expect(store.visibleActions(using: actionStates) == [pixelRefresh])
+
+        store.updateSearchText("e2:a0:36", using: featureStates)
+        #expect(store.visibleActions(using: actionStates) == [pixelRefresh])
+
+        store.updateSearchText("brightness", using: featureStates)
+        #expect(store.visibleActions(using: actionStates).isEmpty)
+    }
+
     private func readyStates(for features: [AgonFeature]) -> FeatureStateStore {
         let states = FeatureStateStore()
         states.beginProbe(features: features)

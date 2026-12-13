@@ -6,6 +6,7 @@ import Testing
 struct AppModelTests {
     private let brightness = TestFixtures.feature(name: "brightness", address: "0x10")
     private let contrast = TestFixtures.feature(name: "contrast", address: "0x12")
+    private let pixelRefresh = AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 1)
     private let primaryDisplay = AgonDisplay(
         id: "1",
         name: "Primary Display",
@@ -261,21 +262,62 @@ struct AppModelTests {
         // Refreshed values are persisted back to disk.
         let persisted = DisplayProbeCache(fileURL: cacheURL)
             .load(for: sameModelNextLaunch, catalogFeatures: catalog)
-        #expect(persisted?[brightness.name] == .ready(TestFixtures.value(current: 85)))
+        #expect(persisted?.features[brightness.name] == .ready(TestFixtures.value(current: 85)))
 
         secondModel.probeAllFeatures()
         await secondModel.probeTask?.value
         #expect(await secondController.probeCallCount == 4)
     }
 
+    @Test
+    func probingDetectsSupportedActionsAndRepeatedTriggerAlwaysSendsWithoutReadback() async {
+        let controller = StubAgonController(
+            displays: [primaryDisplay],
+            supportedActions: [pixelRefresh.name]
+        )
+        let model = makeModel(controller: controller, actions: [pixelRefresh])
+
+        model.refreshDisplays()
+        await model.refreshTask?.value
+        await model.probeTask?.value
+
+        #expect(model.actionStore.state(for: pixelRefresh) == .supported)
+        #expect(
+            model.catalogStore.visibleItemCount(
+                in: .panelCare,
+                using: model.featureStore,
+                actions: model.actionStore
+            ) == 1
+        )
+        model.selectCategory(.panelCare)
+        #expect(model.catalogStore.visibleActions(using: model.actionStore) == [pixelRefresh])
+
+        model.triggerAction(pixelRefresh, confirmed: false)
+        await model.actionTask?.value
+        #expect(await controller.triggeredActions.isEmpty)
+        #expect(model.alertStore.alert?.title == pixelRefresh.confirmationTitle)
+
+        model.triggerAction(pixelRefresh, confirmed: true)
+        await model.actionTask?.value
+        model.triggerAction(pixelRefresh, confirmed: true)
+        await model.actionTask?.value
+
+        #expect(await controller.triggeredActions == [pixelRefresh.name, pixelRefresh.name])
+        #expect(await controller.readCallCount == 0)
+        #expect(model.actionStore.triggeringAction == nil)
+        #expect(model.alertStore.alert?.title == pixelRefresh.completedTitle)
+    }
+
     private func makeModel(
         controller: StubAgonController,
         features: [AgonFeature]? = nil,
+        actions: [AgonAction] = [],
         probeCache: DisplayProbeCache? = nil
     ) -> AppModel {
         AppModel(
             client: controller,
             features: features ?? [brightness, contrast],
+            actions: actions,
             initializationError: nil,
             probeCache: probeCache,
             makeClient: { controller }
@@ -287,6 +329,7 @@ private actor StubAgonController: AgonControlling {
     private var displays: [AgonDisplay]
     private var values: [String: AgonValue]
     private var unsupportedFeatures: Set<String>
+    private var supportedActions: Set<String>
     private var suspendsSet: Bool
     private var suspendsProbe = false
     private var setStartedContinuation: CheckedContinuation<Void, Never>?
@@ -300,6 +343,7 @@ private actor StubAgonController: AgonControlling {
     private(set) var readCallCount = 0
     private(set) var readFeatures: [String] = []
     private(set) var setCallCount = 0
+    private(set) var triggeredActions: [String] = []
 
     init(
         displays: [AgonDisplay],
@@ -308,11 +352,13 @@ private actor StubAgonController: AgonControlling {
             "contrast": TestFixtures.value(current: 50)
         ],
         unsupportedFeatures: Set<String> = [],
+        supportedActions: Set<String> = [],
         suspendsSet: Bool = false
     ) {
         self.displays = displays
         self.values = values
         self.unsupportedFeatures = unsupportedFeatures
+        self.supportedActions = supportedActions
         self.suspendsSet = suspendsSet
     }
 
@@ -395,5 +441,13 @@ private actor StubAgonController: AgonControlling {
             return AgonProbe(isSupported: false, value: nil)
         }
         return AgonProbe(isSupported: true, value: values[feature] ?? TestFixtures.value())
+    }
+
+    func isActionSupported(displayID: String, action: String) async throws -> Bool {
+        supportedActions.contains(action)
+    }
+
+    func triggerAction(displayID: String, action: String) async throws {
+        triggeredActions.append(action)
     }
 }

@@ -9,12 +9,18 @@ extension AppModel {
 
     func restoreCachedFeatures(for display: AgonDisplay) -> CacheRestoreResult {
         if featureStore.restoreCachedProbe(for: display.id) {
+            _ = actionStore.restoreCachedProbe(for: display.id)
             return .sessionMemory
         }
-        guard let persisted = probeCache?.load(for: display, catalogFeatures: catalogStore.features) else {
+        guard let persisted = probeCache?.load(
+            for: display,
+            catalogFeatures: catalogStore.features,
+            catalogActions: catalogStore.actions
+        ) else {
             return .miss
         }
-        featureStore.restoreProbeStates(persisted, for: display.id)
+        featureStore.restoreProbeStates(persisted.features, for: display.id)
+        actionStore.restoreProbeStates(persisted.actions, for: display.id)
         return .persistedModel
     }
 
@@ -30,8 +36,10 @@ extension AppModel {
         guard let display = displayStore.selectedDisplay else { return }
         probeCache?.save(
             states: featureStore.states,
+            actionStates: actionStore.states,
             for: display,
-            catalogFeatures: catalogFeatures
+            catalogFeatures: catalogFeatures,
+            catalogActions: catalogStore.actions
         )
     }
 

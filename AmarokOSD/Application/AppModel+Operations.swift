@@ -10,6 +10,7 @@ extension AppModel {
         probeTask = nil
         writeTask?.cancel()
         writeTask = nil
+        cancelAction()
         featureStore.cancelOperations()
     }
 

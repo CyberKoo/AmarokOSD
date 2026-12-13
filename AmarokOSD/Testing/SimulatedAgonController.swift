@@ -48,12 +48,18 @@ actor SimulatedAgonController: AgonControlling {
         ]
     }
     private let featureDefinitions: [String: AgonFeature]
+    private let actionDefinitions: [String: AgonAction]
     private var values: [String: AgonValue]
     private let scenario: SimulatedAgonScenario
 
-    init(features: [AgonFeature], scenario: SimulatedAgonScenario = .current) {
+    init(
+        features: [AgonFeature],
+        actions: [AgonAction] = [],
+        scenario: SimulatedAgonScenario = .current
+    ) {
         self.scenario = scenario
         featureDefinitions = Dictionary(uniqueKeysWithValues: features.map { ($0.name, $0) })
+        actionDefinitions = Dictionary(uniqueKeysWithValues: actions.map { ($0.name, $0) })
         values = SimulatedValueFactory.makeValues(for: features)
     }
 
@@ -101,6 +107,25 @@ actor SimulatedAgonController: AgonControlling {
             try await Task.sleep(for: .milliseconds(250))
         }
         return AgonProbe(isSupported: true, value: try value(displayID: displayID, feature: feature))
+    }
+
+    func isActionSupported(displayID: String, action: String) async throws -> Bool {
+        guard displays.contains(where: { $0.id == displayID }) else {
+            throw AgonError(kind: .displayNotFound, message: "仿真显示器不存在")
+        }
+        guard actionDefinitions[action] != nil else {
+            throw AgonError(kind: .invalidArgument, message: "仿真操作不存在")
+        }
+        return scenario != .noSupportedFeatures
+    }
+
+    func triggerAction(displayID: String, action: String) async throws {
+        guard displays.contains(where: { $0.id == displayID }) else {
+            throw AgonError(kind: .displayNotFound, message: "仿真显示器不存在")
+        }
+        guard actionDefinitions[action] != nil else {
+            throw AgonError(kind: .invalidArgument, message: "仿真操作不存在")
+        }
     }
 
     private func value(displayID: String, feature: String) throws -> AgonValue {

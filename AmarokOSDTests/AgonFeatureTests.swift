@@ -175,4 +175,14 @@ struct AgonFeatureTests {
         #expect(TestFixtures.feature(name: "thermal-protection").requiresWriteConfirmation)
         #expect(!TestFixtures.feature(name: "brightness").requiresWriteConfirmation)
     }
+
+    @Test
+    func autoWarningAndPixelRefreshBelongToPanelCareCategory() {
+        #expect(TestFixtures.feature(name: "auto-warning").category == .panelCare)
+
+        let pixelRefresh = AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 1)
+        #expect(pixelRefresh.category == .panelCare)
+        #expect(pixelRefresh.title == "像素刷新")
+        #expect(pixelRefresh.requiresConfirmation)
+    }
 }

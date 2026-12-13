@@ -27,11 +27,13 @@ extension AppFactory {
 
     static func makeSimulated(scenario: SimulatedAgonScenario = .current) -> AppModel {
         let features = SimulatedValueFactory.makeFeatures()
+        let actions = SimulatedValueFactory.makeActions()
         let model = AppModel(
-            client: SimulatedAgonController(features: features, scenario: scenario),
+            client: SimulatedAgonController(features: features, actions: actions, scenario: scenario),
             features: features,
+            actions: actions,
             initializationError: nil,
-            makeClient: { SimulatedAgonController(features: features, scenario: scenario) }
+            makeClient: { SimulatedAgonController(features: features, actions: actions, scenario: scenario) }
         )
         if ProcessInfo.processInfo.arguments.contains("-SimulatedSearchGamma") {
             model.catalogStore.searchText = "gamma"

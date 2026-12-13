@@ -5,13 +5,15 @@ import Observation
 @Observable
 final class FeatureCatalogStore {
     let features: [AgonFeature]
+    let actions: [AgonAction]
     var selectedName: String?
     var selectedCategory = FeatureCategory.picture
     var searchText = ""
     var isSearchPresented = false
 
-    init(features: [AgonFeature]) {
+    init(features: [AgonFeature], actions: [AgonAction] = []) {
         self.features = features
+        self.actions = actions
         selectedName = features.first?.name
     }
 
@@ -33,9 +35,20 @@ final class FeatureCatalogStore {
         }
     }
 
+    var filteredActions: [AgonAction] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return actions }
+        return actions.filter {
+            $0.title.localizedStandardContains(query)
+                || $0.name.localizedStandardContains(query)
+                || $0.address.localizedStandardContains(query)
+        }
+    }
+
     var populatedCategories: [FeatureCategory] {
         FeatureCategory.allCases.filter { category in
             features.contains { $0.category == category }
+                || actions.contains { $0.category == category }
         }
     }
 
@@ -44,13 +57,32 @@ final class FeatureCatalogStore {
         return featureStates.visibleFeatures(from: candidates)
     }
 
+    func visibleActions(using actionStates: ActionStateStore) -> [AgonAction] {
+        let candidates = hasSearchQuery ? filteredActions : filteredActions(in: selectedCategory)
+        return actionStates.visibleActions(from: candidates)
+    }
+
     func visibleFeatureCount(in category: FeatureCategory, using featureStates: FeatureStateStore) -> Int {
         let categoryFeatures = features.filter { $0.category == category }
         return featureStates.visibleFeatures(from: categoryFeatures).count
     }
 
+    func visibleItemCount(
+        in category: FeatureCategory,
+        using featureStates: FeatureStateStore,
+        actions actionStates: ActionStateStore
+    ) -> Int {
+        let categoryActions = actions.filter { $0.category == category }
+        return visibleFeatureCount(in: category, using: featureStates)
+            + actionStates.visibleActions(from: categoryActions).count
+    }
+
     func filteredFeatures(in category: FeatureCategory) -> [AgonFeature] {
         filteredFeatures.filter { $0.category == category }
+    }
+
+    func filteredActions(in category: FeatureCategory) -> [AgonAction] {
+        filteredActions.filter { $0.category == category }
     }
 
     func selectCategory(_ category: FeatureCategory, using featureStates: FeatureStateStore) {

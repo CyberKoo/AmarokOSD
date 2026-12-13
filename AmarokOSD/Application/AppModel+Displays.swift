@@ -24,6 +24,7 @@ extension AppModel {
                 if selectionChanged {
                     draftStore.clearAll()
                     featureStore.reset()
+                    actionStore.reset()
                     if let selectedDisplay = displayStore.selectedDisplay {
                         restoreResult = applyCachedFeatures(for: selectedDisplay)
                     }
@@ -50,6 +51,7 @@ extension AppModel {
         cancelOperations()
         draftStore.clearAll()
         featureStore.reset()
+        actionStore.reset()
         let restoreResult = displayStore.selectedDisplay.map(applyCachedFeatures(for:)) ?? .miss
         loadFeaturesAfterCacheCheck(restoreResult)
     }

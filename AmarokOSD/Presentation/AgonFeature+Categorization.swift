@@ -5,7 +5,7 @@ extension AgonFeature {
         switch name {
         case "brightness", "contrast", "sharpness", "color-preset", "display-scaling",
              "hdr-mode", "dcb-mode", "eco-mode", "low-blue-mode", "shadow-control",
-             "local-dimming", "shadow-boost", "adaptive-sync", "auto-warning", "lea",
+             "local-dimming", "shadow-boost", "adaptive-sync", "lea",
              "clear-sight", "life-glow", "auto-vision":
             return .picture
         case "input-source", "volume", "mute", "audio-output", "daisy-chain":
@@ -20,7 +20,7 @@ extension AgonFeature {
         case "light-fx", "light-fx-mode":
             return .lighting
         case "pixel-orbiting", "screen-saver", "multi-logo-protection", "boundary-dimmer",
-             "taskbar-dimmer", "thermal-protection", "auto-pixel-refresh":
+             "taskbar-dimmer", "auto-warning", "thermal-protection", "auto-pixel-refresh":
             return .panelCare
         default:
             return .other

@@ -17,7 +17,7 @@ extension AppModel {
     func applyPendingDrafts(confirmed: Bool) {
         guard let client,
               let displayID = displayStore.selectedID,
-              featureStore.writingFeature == nil else { return }
+              !isMutationInFlight else { return }
 
         let pending = draftStore.pendingChanges(
             in: catalogStore.features,
@@ -62,7 +62,9 @@ extension AppModel {
     }
 
     func set(_ value: UInt16, for feature: AgonFeature, confirmed: Bool) {
-        guard let client, let displayID = displayStore.selectedID else { return }
+        guard let client,
+              let displayID = displayStore.selectedID,
+              !isMutationInFlight else { return }
         guard !feature.requiresWriteConfirmation || confirmed else {
             alertStore.alert = AgonAlert(
                 title: "确认更改",

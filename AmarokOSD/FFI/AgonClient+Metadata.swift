@@ -17,6 +17,21 @@ extension AgonClient {
         }
     }
 
+    static func actionDefinitions() throws -> [AgonAction] {
+        try (0..<agon_action_count()).map { index in
+            var info = agon_action_info_t()
+            let status = agon_action_get(index, &info)
+            guard status == UInt32(AGON_OK) else {
+                throw AgonError(status: status, message: "无法读取操作定义")
+            }
+            return AgonAction(
+                name: AgonFFI.string(from: info.name),
+                address: AgonFFI.string(from: info.address),
+                value: info.value
+            )
+        }
+    }
+
     static func value(
         forFeatureNamed feature: String,
         from rawValue: agon_value_t,

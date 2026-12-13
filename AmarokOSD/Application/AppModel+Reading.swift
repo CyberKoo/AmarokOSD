@@ -4,7 +4,7 @@ extension AppModel {
     func read(_ feature: AgonFeature) {
         guard let client,
               let displayID = displayStore.selectedID,
-              featureStore.writingFeature == nil else { return }
+              !isMutationInFlight else { return }
         cancelRead()
         cancelValueSync()
         let previousValue = featureStore.beginRead(for: feature)

@@ -5,7 +5,7 @@ extension AppModel {
         guard let client,
               displayStore.selectedID == display.id,
               !featureStore.isProbing,
-              featureStore.writingFeature == nil else { return }
+              !isMutationInFlight else { return }
 
         cancelValueSync()
         let featuresToRead = orderedSupportedFeatures(from: featureStore.states)
@@ -47,6 +47,6 @@ extension AppModel {
         !Task.isCancelled
             && displayStore.selectedID == displayID
             && !featureStore.isProbing
-            && featureStore.writingFeature == nil
+            && !isMutationInFlight
     }
 }

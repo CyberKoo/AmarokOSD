@@ -7,14 +7,31 @@ struct FeatureCategoryStageView: View {
     private var displays: DisplayStore { model.displayStore }
     private var catalog: FeatureCatalogStore { model.catalogStore }
     private var featureStates: FeatureStateStore { model.featureStore }
+    private var actionStates: ActionStateStore { model.actionStore }
     private var drafts: FeatureDraftStore { model.draftStore }
 
     private var visibleFeatures: [AgonFeature] {
         catalog.visibleFeatures(using: featureStates)
     }
 
+    private var visibleActions: [AgonAction] {
+        catalog.visibleActions(using: actionStates)
+    }
+
     private var allVisibleFeatures: [AgonFeature] {
         featureStates.visibleFeatures(from: catalog.features)
+    }
+
+    private var allVisibleItemCount: Int {
+        allVisibleFeatures.count + actionStates.visibleActions(from: catalog.actions).count
+    }
+
+    private var visibleItemCount: Int {
+        visibleFeatures.count + visibleActions.count
+    }
+
+    private var actionSectionTitle: String {
+        !catalog.hasSearchQuery && catalog.selectedCategory == .panelCare ? "面板操作" : "快捷操作"
     }
 
     private var pendingChanges: [PendingFeatureChange] {
@@ -35,7 +52,7 @@ struct FeatureCategoryStageView: View {
 
     var body: some View {
         Group {
-            if featureStates.isProbing && allVisibleFeatures.isEmpty {
+            if featureStates.isProbing && allVisibleItemCount == 0 {
                 WorkspaceStateContainer {
                     ProbeProgress(store: featureStates, total: catalog.features.count)
                         .frame(maxWidth: 420)
@@ -45,7 +62,7 @@ struct FeatureCategoryStageView: View {
                 WorkspaceStateContainer {
                     FeatureLoadingState()
                 }
-            } else if !featureStates.isProbing && allVisibleFeatures.isEmpty {
+            } else if !featureStates.isProbing && allVisibleItemCount == 0 {
                 WorkspaceStateContainer {
                     ContentUnavailableView(
                         "没有支持的功能",
@@ -54,7 +71,7 @@ struct FeatureCategoryStageView: View {
                     )
                 }
                 .accessibilityIdentifier("no-supported-features-state")
-            } else if catalog.hasSearchQuery && visibleFeatures.isEmpty {
+            } else if catalog.hasSearchQuery && visibleItemCount == 0 {
                 FeatureSearchEmptyState()
             } else {
                 stageScrollView
@@ -87,7 +104,7 @@ struct FeatureCategoryStageView: View {
             if let display = pinnedDisplay {
                 PinnedDisplayHeader(
                     display: display,
-                    supportedFeatureCount: featureStates.isProbing ? nil : allVisibleFeatures.count,
+                    supportedFeatureCount: featureStates.isProbing ? nil : allVisibleItemCount,
                     liveBrightness: liveRatio(forFeatureNamed: "brightness"),
                     liveContrast: liveRatio(forFeatureNamed: "contrast")
                 )
@@ -120,7 +137,7 @@ struct FeatureCategoryStageView: View {
 
     @ViewBuilder
     private var stageSections: some View {
-        if visibleFeatures.isEmpty {
+        if visibleItemCount == 0 {
             ContentUnavailableView(
                 "此分类下没有可调节的设置",
                 systemImage: catalog.selectedCategory.iconName,
@@ -141,6 +158,16 @@ struct FeatureCategoryStageView: View {
                     }
                 }
             }
+
+            if !visibleActions.isEmpty {
+                ActionSectionCard(
+                    title: actionSectionTitle,
+                    actions: visibleActions,
+                    triggeringAction: actionStates.triggeringAction,
+                    isDisabled: model.isMutationInFlight,
+                    onTrigger: model.triggerAction
+                )
+            }
         }
     }
 
@@ -150,7 +177,7 @@ struct FeatureCategoryStageView: View {
                 Text(catalog.hasSearchQuery ? "搜索结果" : catalog.selectedCategory.title)
                     .font(.title2.weight(.semibold))
                 Spacer()
-                Text("\(visibleFeatures.count) 项")
+                Text("\(visibleItemCount) 项")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -185,7 +212,7 @@ struct FeatureCategoryStageView: View {
             isDirty: isDirty,
             isReading: featureStates.readingFeature == feature.name,
             isWriting: featureStates.writingFeature == feature.name,
-            isAnyWriteInFlight: featureStates.writingFeature != nil,
+            isAnyWriteInFlight: model.isMutationInFlight,
             onDraftChange: { model.setDraft($0, for: feature) },
             onRead: { model.read(feature) },
             onReset: { model.resetDraft(for: feature) }
@@ -194,7 +221,7 @@ struct FeatureCategoryStageView: View {
 
     @ViewBuilder
     private var floatingBottomOverlay: some View {
-        if featureStates.isProbing && !allVisibleFeatures.isEmpty {
+        if featureStates.isProbing && allVisibleItemCount > 0 {
             FloatingGlassBar {
                 HStack(spacing: 12) {
                     ProbeProgress(store: featureStates, total: catalog.features.count)

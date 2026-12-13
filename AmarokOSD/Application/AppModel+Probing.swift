@@ -5,12 +5,13 @@ extension AppModel {
         guard let client,
               let displayID = displayStore.selectedID,
               !featureStore.isProbing,
-              featureStore.writingFeature == nil else { return }
+              !isMutationInFlight else { return }
         cancelRead()
         cancelValueSync()
         probeTask?.cancel()
         probeTask = nil
         let features = catalogStore.features
+        let actions = catalogStore.actions
         featureStore.beginProbe(features: features)
 
         probeTask = Task {
@@ -30,8 +31,15 @@ extension AppModel {
                     featureStore.recordProbe(featureState(for: error), for: feature, completed: index + 1)
                 }
             }
+            for action in actions {
+                guard canContinueProbe(displayID: displayID) else { return }
+                let supported = (try? await client.isActionSupported(displayID: displayID, action: action.name)) ?? false
+                guard canContinueProbe(displayID: displayID) else { return }
+                actionStore.recordSupport(supported, for: action)
+            }
             guard canContinueProbe(displayID: displayID) else { return }
             featureStore.finishProbe(for: displayID)
+            actionStore.finishProbe(for: displayID)
             persistCompletedProbe(catalogFeatures: features)
             draftStore.reconcile(with: featureStore)
         }

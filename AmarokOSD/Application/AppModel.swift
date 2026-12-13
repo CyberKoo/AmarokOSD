@@ -11,6 +11,7 @@ final class AppModel {
     let displayStore = DisplayStore()
     let catalogStore: FeatureCatalogStore
     let featureStore = FeatureStateStore()
+    let actionStore = ActionStateStore()
     let draftStore = FeatureDraftStore()
     let alertStore = AlertStore()
 
@@ -19,11 +20,17 @@ final class AppModel {
     @ObservationIgnored var probeTask: Task<Void, Never>?
     @ObservationIgnored var valueSyncTask: Task<Void, Never>?
     @ObservationIgnored var writeTask: Task<Void, Never>?
+    @ObservationIgnored var actionTask: Task<Void, Never>?
     @ObservationIgnored var didStart = false
+
+    var isMutationInFlight: Bool {
+        featureStore.writingFeature != nil || actionStore.triggeringAction != nil
+    }
 
     init(
         client: AgonControlling?,
         features: [AgonFeature],
+        actions: [AgonAction] = [],
         initializationError: AgonError?,
         probeCache: DisplayProbeCache? = nil,
         makeClient: @escaping () async throws -> AgonControlling
@@ -32,6 +39,6 @@ final class AppModel {
         self.initializationError = initializationError
         self.probeCache = probeCache
         self.makeClient = makeClient
-        catalogStore = FeatureCatalogStore(features: features)
+        catalogStore = FeatureCatalogStore(features: features, actions: actions)
     }
 }

@@ -19,6 +19,12 @@ enum SimulatedValueFactory {
         ]
     }
 
+    static func makeActions() -> [AgonAction] {
+        [
+            AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 1)
+        ]
+    }
+
     static func makeValues(for features: [AgonFeature]) -> [String: AgonValue] {
         Dictionary(uniqueKeysWithValues: features.map { feature in
             let current: UInt16 = switch feature.name {

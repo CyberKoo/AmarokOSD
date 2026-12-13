@@ -2,7 +2,12 @@ import Foundation
 
 @MainActor
 final class DisplayProbeCache {
-    private static let currentSchemaVersion = 2
+    struct RestoredProbe: Equatable, Sendable {
+        let features: [String: AgonFeatureState]
+        let actions: [String: AgonActionState]
+    }
+
+    private static let currentSchemaVersion = 3
 
     private let fileURL: URL
     private let fileManager: FileManager
@@ -27,31 +32,42 @@ final class DisplayProbeCache {
 
     func load(
         for display: AgonDisplay,
-        catalogFeatures: [AgonFeature]
-    ) -> [String: AgonFeatureState]? {
+        catalogFeatures: [AgonFeature],
+        catalogActions: [AgonAction] = []
+    ) -> RestoredProbe? {
         ensureLoaded()
         guard let entry = document.models[Self.modelCacheKey(for: display)] else {
             return nil
         }
-        let expectedCatalog = Self.catalogSignature(for: catalogFeatures)
-        guard entry.catalogFeatures == expectedCatalog else {
+        let expectedFeatures = Self.catalogSignature(for: catalogFeatures)
+        let expectedActions = Self.actionCatalogSignature(for: catalogActions)
+        guard entry.catalogFeatures == expectedFeatures,
+              entry.catalogActions == expectedActions else {
             return nil
         }
 
-        let restored = entry.features.mapValues(\.featureState)
-        guard restored.values.contains(where: Self.isReady) else {
+        let restoredFeatures = entry.features.mapValues(\.featureState)
+        let supportedActions = Set(entry.supportedActions)
+        let restoredActions = Dictionary(
+            uniqueKeysWithValues: catalogActions.map { action in
+                (action.name, supportedActions.contains(action.name) ? AgonActionState.supported : .unsupported)
+            }
+        )
+        guard restoredFeatures.values.contains(where: Self.isReady)
+                || restoredActions.values.contains(.supported) else {
             return nil
         }
-        return restored
+        return RestoredProbe(features: restoredFeatures, actions: restoredActions)
     }
 
     func save(
         states: [String: AgonFeatureState],
+        actionStates: [String: AgonActionState] = [:],
         for display: AgonDisplay,
-        catalogFeatures: [AgonFeature]
+        catalogFeatures: [AgonFeature],
+        catalogActions: [AgonAction] = []
     ) {
-        guard states.values.allSatisfy({ $0 != .loading && $0 != .idle }),
-              states.values.contains(where: Self.isReady) else {
+        guard states.values.allSatisfy({ $0 != .loading && $0 != .idle }) else {
             return
         }
 
@@ -63,13 +79,20 @@ final class DisplayProbeCache {
                 cachedFeatures[name] = cached
             }
         }
-        guard cachedFeatures.values.contains(where: { $0.kind == .ready }) else {
+        let supportedActions = catalogActions
+            .filter { actionStates[$0.name] == .supported }
+            .map(\.name)
+            .sorted()
+        guard cachedFeatures.values.contains(where: { $0.kind == .ready })
+                || !supportedActions.isEmpty else {
             return
         }
 
         document.models[Self.modelCacheKey(for: display)] = CachedModelProbe(
             catalogFeatures: Self.catalogSignature(for: catalogFeatures),
+            catalogActions: Self.actionCatalogSignature(for: catalogActions),
             features: cachedFeatures,
+            supportedActions: supportedActions,
             updatedAt: Date()
         )
         persist()
@@ -126,6 +149,12 @@ final class DisplayProbeCache {
             .sorted()
     }
 
+    private static func actionCatalogSignature(for actions: [AgonAction]) -> [String] {
+        actions
+            .map { "\($0.name)|\($0.address)|\($0.value)" }
+            .sorted()
+    }
+
     private static func isReady(_ state: AgonFeatureState) -> Bool {
         if case .ready = state {
             return true
@@ -153,7 +182,9 @@ private struct CacheDocument: Codable {
 
 private struct CachedModelProbe: Codable {
     let catalogFeatures: [String]
+    let catalogActions: [String]
     var features: [String: CachedFeatureState]
+    var supportedActions: [String]
     var updatedAt: Date
 }
 

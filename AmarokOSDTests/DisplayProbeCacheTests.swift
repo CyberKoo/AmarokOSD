@@ -60,8 +60,8 @@ struct DisplayProbeCacheTests {
 
         let reader = DisplayProbeCache(fileURL: fileURL)
         let restored = reader.load(for: sameModelDifferentUnit, catalogFeatures: features)
-        #expect(restored?[brightness.name] == .ready(brightnessValue))
-        #expect(restored?[contrast.name] == .unsupported)
+        #expect(restored?.features[brightness.name] == .ready(brightnessValue))
+        #expect(restored?.features[contrast.name] == .unsupported)
         #expect(reader.load(for: differentModel, catalogFeatures: features) == nil)
     }
 
@@ -158,8 +158,8 @@ struct DisplayProbeCacheTests {
         cache.updateFeature(brightness.name, value: TestFixtures.value(current: 75), for: displayA)
 
         let reloaded = DisplayProbeCache(fileURL: fileURL).load(for: displayA, catalogFeatures: features)
-        #expect(reloaded?[brightness.name] == .ready(TestFixtures.value(current: 75)))
-        #expect(reloaded?[contrast.name] == .ready(TestFixtures.value(current: 50)))
+        #expect(reloaded?.features[brightness.name] == .ready(TestFixtures.value(current: 75)))
+        #expect(reloaded?.features[contrast.name] == .ready(TestFixtures.value(current: 50)))
     }
 
     @Test
@@ -179,7 +179,33 @@ struct DisplayProbeCacheTests {
             catalogFeatures: features
         )
         let reloaded = DisplayProbeCache(fileURL: fileURL).load(for: displayA, catalogFeatures: features)
-        #expect(reloaded?[brightness.name] == .ready(TestFixtures.value(current: 42)))
+        #expect(reloaded?.features[brightness.name] == .ready(TestFixtures.value(current: 42)))
+    }
+
+    @Test
+    func savesAndRestoresSupportedActionsAndInvalidatesOnActionCatalogChange() throws {
+        let (directory, fileURL) = try makeTempCacheLocation()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let pixelRefresh = AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 1)
+        let features = [brightness]
+        let actions = [pixelRefresh]
+
+        let writer = DisplayProbeCache(fileURL: fileURL)
+        writer.save(
+            states: [brightness.name: .ready(TestFixtures.value(current: 30))],
+            actionStates: [pixelRefresh.name: .supported],
+            for: displayA,
+            catalogFeatures: features,
+            catalogActions: actions
+        )
+
+        let reader = DisplayProbeCache(fileURL: fileURL)
+        let restored = reader.load(for: displayA, catalogFeatures: features, catalogActions: actions)
+        #expect(restored?.actions[pixelRefresh.name] == .supported)
+
+        let changedAction = AgonAction(name: "pixel-refresh", address: "e2:a0:36", value: 2)
+        #expect(reader.load(for: displayA, catalogFeatures: features, catalogActions: [changedAction]) == nil)
     }
 
     private func makeTempCacheLocation() throws -> (URL, URL) {

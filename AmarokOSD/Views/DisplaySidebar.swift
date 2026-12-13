@@ -18,7 +18,10 @@ struct DisplaySidebar: View {
         guard !featureStates.isProbing, !featureStates.states.isEmpty else { return nil }
         return Dictionary(
             uniqueKeysWithValues: catalog.populatedCategories.map { category in
-                (category, catalog.visibleFeatureCount(in: category, using: featureStates))
+                (
+                    category,
+                    catalog.visibleItemCount(in: category, using: featureStates, actions: model.actionStore)
+                )
             }
         )
     }
